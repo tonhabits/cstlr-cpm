@@ -49,6 +49,7 @@ jobs:
           vcpkg install sqlite3:x64-windows
           LIBDIR="$(cygpath -m "${VCPKG_INSTALLATION_ROOT}/installed/x64-windows/lib")"
           echo "RUSTFLAGS=-L native=${LIBDIR}" >> "$GITHUB_ENV"
+          echo "$(cygpath -w "${VCPKG_INSTALLATION_ROOT}/installed/x64-windows/bin")" >> "$GITHUB_PATH"
 
       - name: Rust toolchain
         uses: dtolnay/rust-toolchain@stable
@@ -57,7 +58,7 @@ jobs:
         run: cargo build --release --locked
 
       - name: Test
-        run: cargo test --workspace --locked
+        run: cargo test --workspace --locked -- --test-threads=1
 
       - name: Package
         shell: bash
@@ -154,7 +155,7 @@ jobs:
           version = run(["version"])
           assert version.strip() == f"cstlr {tag.lstrip('v')}", version
           trace = run(["trace-demo"])
-          assert trace.count("\n") == 6, trace
+          assert len(trace.splitlines()) == 6, trace
           dl = run(["datalog", "fixtures/datalog_sample.dl"])
           assert "DATALOG_OK facts=26 derived=19 strata=2" in dl, dl
           tlr = run(["tlr", "analyze", "fixtures/tlr_sample.tsv"])
