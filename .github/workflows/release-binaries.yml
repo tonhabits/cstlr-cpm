@@ -1,0 +1,183 @@
+name: release-binaries
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag (e.g. v0.2.0)
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            platform: linux-x86_64
+            binary: cstlr
+            archive_ext: tar.gz
+            python: python3
+          - os: windows-latest
+            platform: windows-x86_64
+            binary: cstlr.exe
+            archive_ext: zip
+            python: python
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name || inputs.tag }}
+
+      - name: Install SQLite headers (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libsqlite3-dev
+
+      - name: Install SQLite runtime (Windows, vcpkg)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          set -euo pipefail
+          vcpkg install sqlite3:x64-windows
+          LIBDIR="$(cygpath -m "${VCPKG_INSTALLATION_ROOT}/installed/x64-windows/lib")"
+          echo "RUSTFLAGS=-L native=${LIBDIR}" >> "$GITHUB_ENV"
+
+      - name: Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build
+        run: cargo build --release --locked
+
+      - name: Test
+        run: cargo test --workspace --locked
+
+      - name: Package
+        shell: bash
+        env:
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+          PLATFORM: ${{ matrix.platform }}
+          BINARY: ${{ matrix.binary }}
+          PYTHON: ${{ matrix.python }}
+          ARCHIVE_EXT: ${{ matrix.archive_ext }}
+        run: |
+          set -euo pipefail
+          STAGE="dist/cstlr-${TAG}-${PLATFORM}"
+          rm -rf dist
+          mkdir -p "$STAGE/fixtures"
+          cp "target/release/${BINARY}" "$STAGE/${BINARY}"
+          if [[ "$PLATFORM" == windows-x86_64 ]]; then
+            DLL="$(cygpath -u "${VCPKG_INSTALLATION_ROOT}")/installed/x64-windows/bin/sqlite3.dll"
+            cp "$DLL" "$STAGE/sqlite3.dll"
+          fi
+          cp README.md LICENSE "$STAGE/"
+          cp fixtures/* "$STAGE/fixtures/"
+          export STAGE
+          "$PYTHON" - <<'PY'
+          import hashlib
+          import os
+          import tarfile
+          import zipfile
+
+          tag = os.environ["TAG"]
+          platform = os.environ["PLATFORM"]
+          ext = os.environ["ARCHIVE_EXT"]
+          stage = os.environ["STAGE"]
+          archive = f"dist/cstlr-{tag}-{platform}.{ext}"
+          if ext == "zip":
+              with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as zf:
+                  for root, _dirs, files in os.walk(stage):
+                      for name in sorted(files):
+                          full = os.path.join(root, name)
+                          zf.write(full, os.path.relpath(full, "dist"))
+          else:
+              with tarfile.open(archive, "w:gz") as tf:
+                  tf.add(stage, arcname=os.path.basename(stage))
+          digest = hashlib.sha256(open(archive, "rb").read()).hexdigest()
+          with open(archive + ".sha256", "w") as out:
+              out.write(f"{digest}  {os.path.basename(archive)}\n")
+          print(f"PACKAGED {archive} sha256={digest}")
+          PY
+
+      - name: Smoke test arsip
+        shell: bash
+        env:
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+          PLATFORM: ${{ matrix.platform }}
+          BINARY: ${{ matrix.binary }}
+          PYTHON: ${{ matrix.python }}
+          ARCHIVE_EXT: ${{ matrix.archive_ext }}
+        run: |
+          set -euo pipefail
+          export TAG PLATFORM BINARY PYTHON ARCHIVE_EXT
+          "$PYTHON" - <<'PY'
+          import os
+          import subprocess
+          import tarfile
+          import tempfile
+          import zipfile
+
+          tag = os.environ["TAG"]
+          platform = os.environ["PLATFORM"]
+          binary = os.environ["BINARY"]
+          ext = os.environ["ARCHIVE_EXT"]
+          archive = f"dist/cstlr-{tag}-{platform}.{ext}"
+          work = tempfile.mkdtemp(prefix="cstlr-smoke-")
+          if ext == "zip":
+              with zipfile.ZipFile(archive) as zf:
+                  zf.extractall(work)
+          else:
+              with tarfile.open(archive, "r:gz") as tf:
+                  tf.extractall(work)
+
+          exe = None
+          for root, _dirs, files in os.walk(work):
+              if binary in files:
+                  exe = os.path.join(root, binary)
+                  break
+          assert exe, f"{binary} tidak ada di arsip {archive}"
+          root_dir = os.path.dirname(exe)
+
+          def run(args, expect_rc=0):
+              res = subprocess.run([exe] + args, capture_output=True, text=True, cwd=root_dir)
+              out = (res.stdout + res.stderr).strip()
+              assert res.returncode == expect_rc, f"{args}: rc={res.returncode} (harap {expect_rc}) -> {out}"
+              return out
+
+          version = run(["version"])
+          assert version.strip() == f"cstlr {tag.lstrip('v')}", version
+          trace = run(["trace-demo"])
+          assert trace.count("\n") == 6, trace
+          dl = run(["datalog", "fixtures/datalog_sample.dl"])
+          assert "DATALOG_OK facts=26 derived=19 strata=2" in dl, dl
+          tlr = run(["tlr", "analyze", "fixtures/tlr_sample.tsv"])
+          assert len(tlr.strip().splitlines()) == 3, tlr
+          kg = run(["tlr", "to-kg", "fixtures/tlr_sample.tsv", "smoke.sqlite", "--source", "tlr", "--time", "2026-12-31"])
+          assert "TLR_KG facts=18 added=18 existed=0" in kg, kg
+          exp = run(["jsonl", "export", "smoke.sqlite", "--out", "facts.jsonl"])
+          assert "JSONL_EXPORT facts=18" in exp, exp
+          imp = run(["jsonl", "import", "kb2.sqlite", "facts.jsonl"])
+          assert "JSONL_IMPORT facts=18 added=18 existed=0" in imp, imp
+          print(f"SMOKE_OK {platform} {version.splitlines()[0]}")
+          PY
+
+      - name: Upload to release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+          PLATFORM: ${{ matrix.platform }}
+          ARCHIVE_EXT: ${{ matrix.archive_ext }}
+        run: |
+          set -euo pipefail
+          gh release upload "$TAG" \
+            "dist/cstlr-${TAG}-${PLATFORM}.${ARCHIVE_EXT}" \
+            "dist/cstlr-${TAG}-${PLATFORM}.${ARCHIVE_EXT}.sha256" \
+            --clobber
