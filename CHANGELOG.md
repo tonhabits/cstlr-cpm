@@ -14,4 +14,4 @@ Format mengikuti Keep a Changelog; versi mengikuti Semantic Versioning.
 - Fixture deterministik `fixtures/facts_sample.txt` dan `fixtures/tlr_sample.tsv` (tiga keyword: `beras` diterima dengan burst jendela 5..8, `sloppy` ditolak anti-slop, `sepi` tidak tervalidasi).
 - Acceptance test CLI `tests/accept.sh` (42 cek: SHA-256, trace determinisme/tamper/head anchoring, KG SQLite idempoten, TLR burst/z-score/anti-slop/determinisme) dan `scripts/verify.sh` (build, unit test workspace, acceptance, determinisme lintas-run, LTC gate CLI).
 - LTC gate `scripts/ltc_gate.py` (profil `red-bean`, `freepi` dilarang, memindai `.rs` dan `.tsv`), folder `ltc/` vendored (VERSION 0.2.1), dan workflow CI `verify.yml` + `ltc-acceptance.yml`.
-- Dokumentasi: `README.md`, `docs/ARCHITECTURE.md`, `docs/LTC_REDBEAN.md`, lisensi Apache-2.0.
+- Dokumentasi: `README.md`, `docs/ARCHITECTURE.md`, `docs/LTC_REDBEAN.md`, `docs/RELEASE_NOTES_v0.1.0.md`, lisensi Apache-2.0.

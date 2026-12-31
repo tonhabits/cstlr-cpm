@@ -80,5 +80,5 @@ Gate memakai LTC service Zona A (`127.0.0.1:8795`, override `LTC_URL`/`LTC_TOKEN
 
 ## Status
 
-- Versi: **0.1.0** (Sprint 0, 31 Des 2026) — lihat [CHANGELOG.md](CHANGELOG.md).
+- Versi: **0.1.0** (Sprint 0, 31 Des 2026) — lihat [CHANGELOG.md](CHANGELOG.md) dan [docs/RELEASE_NOTES_v0.1.0.md](docs/RELEASE_NOTES_v0.1.0.md).
 - Lisensi: Apache-2.0 (lihat [LICENSE](LICENSE)).
