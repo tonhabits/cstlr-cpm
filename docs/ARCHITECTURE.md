@@ -160,3 +160,13 @@ Setiap `TrendResult` dipetakan deterministik menjadi 6 fakta KG dengan `source` 
 | `trend_evidence` | `evidence_hash` kanonik `TrendResult` |
 
 CLI: `cstlr tlr to-kg <berkas.tsv> <db.sqlite> --source <s> --time <t> [opsi ambang]` menjalankan pipeline `analyze` yang sama lalu `Kg::import_facts` transaksional; ringkasan `TLR_KG facts=N added=X existed=Y`; impor ulang idempoten (`added=0`). Fixture `fixtures/tlr_sample.tsv` menghasilkan 18 fakta (3 keyword × 6 aturan).
+
+## 6. Jembatan JSONL (`cstlr-core::jsonl` + CLI `jsonl`)
+
+Ekspor/impor fakta KG sebagai JSONL kanonik; jembatan read-only dari red-bean-1/red-bean-3 (tidak ada penulisan balik ke repo lama).
+
+- **Ekspor kanonik**: `cstlr jsonl export <db.sqlite> [--out <berkas.jsonl>] [--subject <s>] [--predicate <p>]` — satu objek per baris dengan urutan field tetap `subject`, `predicate`, `object`, `source`, `time`, `evidence_hash` (escape kanonik `json_escape`), terurut sesuai `kg query`; tanpa `--out` JSONL ke stdout dan ringkasan `JSONL_EXPORT facts=N` ke stderr; dengan `--out` ringkasan `JSONL_EXPORT facts=N path=<path>` ke stdout.
+- **Impor kanonik**: `cstlr jsonl import <db.sqlite> <berkas.jsonl>` — wajib field `subject`/`predicate`/`object`/`source`/`time`, `evidence_hash` opsional tetapi bila ada harus cocok dengan hash hitungan ulang; field asing ditolak; baris kosong dilewati; impor transaksional idempoten → `JSONL_IMPORT facts=N added=X existed=Y`; galat `JSONL_INVALID: baris N: ...` (exit 2).
+- **Format `rb1`**: baris `{"instruction":"...","numbers":"..."}` (fakta vault red-bean-1) → fakta KG `instruction | rb1_fact | numbers | <source> | <time>`; wajib `--source`/`--time`.
+- **Format `rb3`**: baris `{"type":"fact","proposition":"..."}` → `proposition | rb3_fact | asserted | <source> | <time>`; baris `{"type":"rule","premises":"a,b","conclusion":"c"}` → `c | rb3_rule | a,b | <source> | <time>`; wajib `--source`/`--time`.
+- **Fixture**: `fixtures/rb1_facts.jsonl` (3 fakta) dan `fixtures/rb3_knowledge.jsonl` (2 fakta + 1 aturan); round-trip `tlr to-kg` → `jsonl export` → `jsonl import` menghasilkan 18 fakta identik.

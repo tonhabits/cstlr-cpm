@@ -20,7 +20,7 @@ crates/cstlr-tlr    Kleinberg 2-state burst, z-score lintas sumber, entropy + TT
 crates/cstlr-datalog Datalog semi-naive + negasi terstratifikasi (deterministik)
 crates/cstlr        CLI tunggal `cstlr`
 fixtures/           fixture deterministik untuk acceptance test
-tests/accept.sh     acceptance test CLI (72 cek)
+tests/accept.sh     acceptance test CLI (92 cek)
 scripts/verify.sh   build + unit test + acceptance + determinisme
 scripts/ltc_gate.py pre-commit gate LTC (profile red-bean)
 ltc/                vendored LTC (Zona A/B, standalone acceptance test)
@@ -54,6 +54,8 @@ cstlr kg count <db.sqlite>
 cstlr tlr analyze <berkas.tsv> [opsi ambang]
 cstlr datalog <program.dl> [--derived]
 cstlr tlr to-kg <berkas.tsv> <db.sqlite> --source <s> --time <t> [opsi ambang]
+cstlr jsonl export <db.sqlite> [--out <berkas.jsonl>] [--subject <s>] [--predicate <p>]
+cstlr jsonl import <db.sqlite> <berkas.jsonl> [--format cstlr|rb1|rb3] [--source <s>] [--time <t>]
 ```
 
 Contoh:
@@ -74,6 +76,10 @@ cstlr datalog fixtures/datalog_sample.dl
 
 cstlr tlr to-kg fixtures/tlr_sample.tsv /tmp/tlr.sqlite --source tlr --time 2026-12-31
 # TLR_KG facts=18 added=18 existed=0
+
+cstlr jsonl export /tmp/tlr.sqlite --out /tmp/facts.jsonl
+cstlr jsonl import /tmp/kb.sqlite /tmp/facts.jsonl
+# JSONL_IMPORT facts=18 added=18 existed=0
 ```
 
 Format keluaran dan rumus lengkap ada di [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).

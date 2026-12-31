@@ -207,6 +207,48 @@ check_exit "tlr to-kg tolak source invalid" "1" "$RC"
 check_contains "tlr to-kg pesan source invalid" "terlarang" "$OUT"
 check_eq "tlr to-kg db tetap 18" "KG_COUNT n=18" "$("$BIN" kg count "$TLRDB")"
 
+# 8. Ekspor/impor JSONL (cstlr + jembatan red-bean-1/red-bean-3)
+JSONL="$TMP/facts.jsonl"
+OUT="$("$BIN" jsonl export "$TLRDB" --out "$JSONL")"
+check_contains "jsonl export --out ringkasan" "JSONL_EXPORT facts=18 path=$JSONL" "$OUT"
+check_eq "jsonl export 18 baris" "18" "$(wc -l < "$JSONL" | tr -d ' ')"
+check_contains "jsonl export baris kanonik" '{"subject":"beras","predicate":"trend_accepted","object":"true","source":"tlr","time":"2026-12-31","evidence_hash":"e9920124e4604d746c25e7497cac60f25009411e6ceed34eee65a9f391638787"}' "$(head -n 1 "$JSONL")"
+"$BIN" jsonl export "$TLRDB" 2>/dev/null > "$TMP/stdout.jsonl"
+check_eq "jsonl export stdout identik berkas" "$(sha256sum "$JSONL" | cut -d' ' -f1)" "$(sha256sum "$TMP/stdout.jsonl" | cut -d' ' -f1)"
+"$BIN" jsonl export "$TLRDB" --predicate trend_accepted 2>/dev/null > "$TMP/acc.jsonl"
+check_eq "jsonl export filter predicate 3 baris" "3" "$(wc -l < "$TMP/acc.jsonl" | tr -d ' ')"
+check_contains "jsonl export filter beras" '"subject":"beras","predicate":"trend_accepted","object":"true"' "$(cat "$TMP/acc.jsonl")"
+IMPDB="$TMP/jsonl_import.sqlite"
+OUT="$("$BIN" jsonl import "$IMPDB" "$JSONL")"
+check_eq "jsonl import baru" "JSONL_IMPORT facts=18 added=18 existed=0" "$OUT"
+OUT="$("$BIN" jsonl import "$IMPDB" "$JSONL")"
+check_eq "jsonl import ulang idempoten" "JSONL_IMPORT facts=18 added=0 existed=18" "$OUT"
+check_eq "jsonl import kg count" "KG_COUNT n=18" "$("$BIN" kg count "$IMPDB")"
+check_contains "jsonl import query beras" "KG_QUERY rows=6" "$("$BIN" kg query "$IMPDB" --subject beras)"
+sed 's/"evidence_hash":"[0-9a-f]*"/"evidence_hash":"0000000000000000000000000000000000000000000000000000000000000000"/' "$JSONL" > "$TMP/bad_hash.jsonl"
+set +e
+OUT="$("$BIN" jsonl import "$TMP/jsonl_bad.sqlite" "$TMP/bad_hash.jsonl" 2>&1)"
+RC=$?
+set -e
+check_exit "jsonl import tolak evidence_hash palsu" "2" "$RC"
+check_contains "jsonl import pesan hash" "JSONL_INVALID: baris 1: evidence_hash tidak cocok" "$OUT"
+OUT="$("$BIN" jsonl import "$IMPDB" fixtures/rb1_facts.jsonl --format rb1 --source rb1 --time t0)"
+check_eq "jsonl import rb1" "JSONL_IMPORT facts=3 added=3 existed=0" "$OUT"
+OUT="$("$BIN" kg query "$IMPDB" --predicate rb1_fact)"
+check_contains "jsonl rb1 query 3" "KG_QUERY rows=3" "$OUT"
+check_contains "jsonl rb1 fakta jumlahkan" "jumlahkan | rb1_fact | 2 3 4 | rb1 | t0 | " "$OUT"
+OUT="$("$BIN" jsonl import "$IMPDB" fixtures/rb3_knowledge.jsonl --format rb3 --source rb3 --time t0)"
+check_eq "jsonl import rb3" "JSONL_IMPORT facts=3 added=3 existed=0" "$OUT"
+OUT="$("$BIN" kg query "$IMPDB" --predicate rb3_rule)"
+check_contains "jsonl rb3 rule" "logic:can-fly | rb3_rule | biology:bird,logic:has-wings | rb3 | t0 | " "$OUT"
+check_contains "jsonl rb3 fact 2" "KG_QUERY rows=2" "$("$BIN" kg query "$IMPDB" --predicate rb3_fact)"
+set +e
+OUT="$("$BIN" jsonl import "$TMP/jsonl_x.sqlite" fixtures/rb1_facts.jsonl --format rb1 2>&1)"
+RC=$?
+set -e
+check_exit "jsonl import rb1 tanpa source/time exit 2" "2" "$RC"
+check_contains "jsonl import pesan source/time" "wajib --source dan --time" "$OUT"
+
 echo "RINGKASAN: $PASS lulus, $FAIL gagal"
 if [ "$FAIL" -ne 0 ]; then
   exit 1

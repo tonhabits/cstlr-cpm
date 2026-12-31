@@ -1,0 +1,3 @@
+{"type":"fact","proposition":"biology:bird"}
+{"type":"fact","proposition":"logic:has-wings"}
+{"type":"rule","premises":"biology:bird,logic:has-wings","conclusion":"logic:can-fly"}

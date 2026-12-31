@@ -1,3 +1,4 @@
+use cstlr_core::jsonl::{fact_to_jsonl, parse_fact_jsonl_line, rb1_jsonl_to_fact, rb3_jsonl_to_fact};
 use cstlr_core::kg::{parse_fact_line, Fact, Kg};
 use cstlr_core::sha256::{sha256_file, sha256_hex};
 use cstlr_core::trace::Trace;
@@ -25,6 +26,8 @@ Pemakaian:\n\
   cstlr tlr analyze <berkas.tsv> [--z-min <f>] [--k <n>] [--lambda0 <f>] [--lambda1 <f>] [--gamma <f>] [--sigma <f>] [--min-tokens <n>] [--min-ttr <f>] [--min-entropy <f>]\n\
   cstlr datalog <program.dl> [--derived]\n\
   cstlr tlr to-kg <berkas.tsv> <db.sqlite> --source <s> --time <t> [opsi ambang]\n\
+  cstlr jsonl export <db.sqlite> [--out <berkas.jsonl>] [--subject <s>] [--predicate <p>]\n\
+  cstlr jsonl import <db.sqlite> <berkas.jsonl> [--format cstlr|rb1|rb3] [--source <s>] [--time <t>]\n\
 \n\
 Keluaran deterministik; tanpa dependensi crate eksternal; KG memakai libsqlite3 sistem via FFI.",
         VERSION
@@ -467,6 +470,165 @@ fn cmd_datalog(args: &[String]) -> ExitCode {
     ExitCode::SUCCESS
 }
 
+fn cmd_jsonl(args: &[String]) -> ExitCode {
+    if args.is_empty() {
+        return fail("jsonl butuh subperintah: export|import", 2);
+    }
+    let sub = args[0].as_str();
+    match sub {
+        "export" => {
+            let mut db: Option<String> = None;
+            let mut out: Option<String> = None;
+            let mut subject: Option<String> = None;
+            let mut predicate: Option<String> = None;
+            let mut i = 1;
+            while i < args.len() {
+                match args[i].as_str() {
+                    "--out" => match need_arg(args, &mut i, "--out") {
+                        Ok(v) => out = Some(v),
+                        Err(e) => return fail(&e, 2),
+                    },
+                    "--subject" => match need_arg(args, &mut i, "--subject") {
+                        Ok(v) => subject = Some(v),
+                        Err(e) => return fail(&e, 2),
+                    },
+                    "--predicate" => match need_arg(args, &mut i, "--predicate") {
+                        Ok(v) => predicate = Some(v),
+                        Err(e) => return fail(&e, 2),
+                    },
+                    other => {
+                        if other.starts_with("--") {
+                            return fail(&format!("opsi tidak dikenal untuk jsonl export: {}", other), 2);
+                        }
+                        if db.is_some() {
+                            return fail("jsonl export butuh tepat satu db", 2);
+                        }
+                        db = Some(other.to_string());
+                    }
+                }
+                i += 1;
+            }
+            let db = match db {
+                Some(d) => d,
+                None => return fail("jsonl export butuh <db.sqlite>", 2),
+            };
+            let kg = match Kg::open(&db) {
+                Ok(k) => k,
+                Err(e) => return fail(&e, 1),
+            };
+            let facts = match kg.query(subject.as_deref(), predicate.as_deref()) {
+                Ok(f) => f,
+                Err(e) => return fail(&e, 1),
+            };
+            let mut text = String::new();
+            for fact in &facts {
+                text.push_str(&fact_to_jsonl(fact));
+                text.push('\n');
+            }
+            match out {
+                Some(path) => match std::fs::write(&path, &text) {
+                    Ok(()) => {
+                        println!("JSONL_EXPORT facts={} path={}", facts.len(), path);
+                        ExitCode::SUCCESS
+                    }
+                    Err(e) => fail(&format!("gagal menulis {}: {}", path, e), 1),
+                },
+                None => {
+                    print!("{}", text);
+                    eprintln!("JSONL_EXPORT facts={}", facts.len());
+                    ExitCode::SUCCESS
+                }
+            }
+        }
+        "import" => {
+            let mut db: Option<String> = None;
+            let mut file: Option<String> = None;
+            let mut format = "cstlr".to_string();
+            let mut source: Option<String> = None;
+            let mut time: Option<String> = None;
+            let mut i = 1;
+            while i < args.len() {
+                match args[i].as_str() {
+                    "--format" => match need_arg(args, &mut i, "--format") {
+                        Ok(v) => format = v,
+                        Err(e) => return fail(&e, 2),
+                    },
+                    "--source" => match need_arg(args, &mut i, "--source") {
+                        Ok(v) => source = Some(v),
+                        Err(e) => return fail(&e, 2),
+                    },
+                    "--time" => match need_arg(args, &mut i, "--time") {
+                        Ok(v) => time = Some(v),
+                        Err(e) => return fail(&e, 2),
+                    },
+                    other => {
+                        if other.starts_with("--") {
+                            return fail(&format!("opsi tidak dikenal untuk jsonl import: {}", other), 2);
+                        }
+                        if db.is_none() {
+                            db = Some(other.to_string());
+                        } else if file.is_none() {
+                            file = Some(other.to_string());
+                        } else {
+                            return fail("jsonl import butuh <db.sqlite> dan <berkas.jsonl>", 2);
+                        }
+                    }
+                }
+                i += 1;
+            }
+            let (db, file) = match (db, file) {
+                (Some(d), Some(f)) => (d, f),
+                _ => return fail("jsonl import butuh <db.sqlite> <berkas.jsonl>", 2),
+            };
+            if format != "cstlr" && format != "rb1" && format != "rb3" {
+                return fail(&format!("format jsonl tidak dikenal: {} (pakai cstlr|rb1|rb3)", format), 2);
+            }
+            if format != "cstlr" {
+                if source.is_none() || time.is_none() {
+                    return fail("jsonl import format rb1/rb3 wajib --source dan --time", 2);
+                }
+            }
+            let src = source.clone().unwrap_or_default();
+            let tm = time.clone().unwrap_or_default();
+            let text = match std::fs::read_to_string(&file) {
+                Ok(t) => t,
+                Err(e) => return fail(&format!("gagal membaca {}: {}", file, e), 1),
+            };
+            let mut facts = Vec::new();
+            for (idx, raw) in text.lines().enumerate() {
+                let line = raw.trim();
+                if line.is_empty() {
+                    continue;
+                }
+                let parsed = match format.as_str() {
+                    "cstlr" => parse_fact_jsonl_line(line),
+                    "rb1" => rb1_jsonl_to_fact(line, &src, &tm),
+                    _ => rb3_jsonl_to_fact(line, &src, &tm),
+                };
+                match parsed {
+                    Ok(f) => facts.push(f),
+                    Err(e) => {
+                        eprintln!("JSONL_INVALID: baris {}: {}", idx + 1, e);
+                        return ExitCode::from(2);
+                    }
+                }
+            }
+            let kg = match Kg::open(&db) {
+                Ok(k) => k,
+                Err(e) => return fail(&e, 1),
+            };
+            match kg.import_facts(&facts) {
+                Ok((added, existed)) => {
+                    println!("JSONL_IMPORT facts={} added={} existed={}", facts.len(), added, existed);
+                    ExitCode::SUCCESS
+                }
+                Err(e) => fail(&e, 1),
+            }
+        }
+        other => fail(&format!("subperintah jsonl tidak dikenal: {}", other), 2),
+    }
+}
+
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.is_empty() {
@@ -504,6 +666,7 @@ fn main() -> ExitCode {
         "kg" => cmd_kg(&args[1..]),
         "tlr" => cmd_tlr(&args[1..]),
         "datalog" => cmd_datalog(&args[1..]),
+        "jsonl" => cmd_jsonl(&args[1..]),
         other => fail(&format!("perintah tidak dikenal: {} (pakai --help)", other), 2),
     }
 }
