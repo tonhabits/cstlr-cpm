@@ -97,3 +97,8 @@ Gate memakai LTC service Zona A (`127.0.0.1:8795`, override `LTC_URL`/`LTC_TOKEN
 
 - Versi: **0.1.0** (Sprint 0, 31 Des 2026) — lihat [CHANGELOG.md](CHANGELOG.md) dan [docs/RELEASE_NOTES_v0.1.0.md](docs/RELEASE_NOTES_v0.1.0.md).
 - Lisensi: Apache-2.0 (lihat [LICENSE](LICENSE)).
+
+## Rilis
+
+- **v0.2.0 (Sprint 1)** — biner Linux/Windows + checksum di GitHub Release: `cstlr-v0.2.0-linux-x86_64.tar.gz` (+ `.sha256`) dan `cstlr-v0.2.0-windows-x86_64.zip` (+ `.sha256`, berisi `cstlr.exe` + `sqlite3.dll` + `fixtures/`). Smoke arsip: `version`, `trace-demo`, `datalog`, `tlr analyze`, `tlr to-kg`, `jsonl export/import`. Catatan rilis: [docs/RELEASE_NOTES_v0.2.0.md](docs/RELEASE_NOTES_v0.2.0.md).
+- **v0.1.0 (Sprint 0)** — rilis source-only fondasi core/TLR; catatan: [docs/RELEASE_NOTES_v0.1.0.md](docs/RELEASE_NOTES_v0.1.0.md).
