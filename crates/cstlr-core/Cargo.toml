@@ -1,0 +1,8 @@
+[package]
+name = "cstlr-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "CSTLR-CPM core: SHA-256, canonical JSONL proof-trace hash chain, SQLite knowledge graph (std-only, libsqlite3 FFI)"
+
+[dependencies]

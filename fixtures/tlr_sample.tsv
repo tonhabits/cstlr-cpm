@@ -1,0 +1,49 @@
+# fixture TLR CSTLR-CPM: W | window | keyword | source | count | total ; T | keyword | token...
+# beras: sinyal lintas sumber tervalidasi + burst pada jendela 5..8 + teks kaya (diterima)
+W | 0 | beras | a | 1 | 10
+W | 0 | beras | b | 1 | 10
+W | 0 | beras | c | 1 | 10
+W | 1 | beras | a | 1 | 10
+W | 1 | beras | b | 1 | 10
+W | 1 | beras | c | 1 | 10
+W | 2 | beras | a | 1 | 10
+W | 2 | beras | b | 1 | 10
+W | 2 | beras | c | 1 | 10
+W | 3 | beras | a | 1 | 10
+W | 3 | beras | b | 1 | 10
+W | 3 | beras | c | 1 | 10
+W | 4 | beras | a | 1 | 10
+W | 4 | beras | b | 1 | 10
+W | 4 | beras | c | 1 | 10
+W | 5 | beras | a | 9 | 10
+W | 5 | beras | b | 8 | 10
+W | 5 | beras | c | 1 | 10
+W | 6 | beras | a | 9 | 10
+W | 6 | beras | b | 8 | 10
+W | 6 | beras | c | 1 | 10
+W | 7 | beras | a | 9 | 10
+W | 7 | beras | b | 8 | 10
+W | 7 | beras | c | 1 | 10
+W | 8 | beras | a | 9 | 10
+W | 8 | beras | b | 8 | 10
+W | 8 | beras | c | 1 | 10
+W | 9 | beras | a | 1 | 10
+W | 9 | beras | b | 1 | 10
+W | 9 | beras | c | 1 | 10
+W | 10 | beras | a | 1 | 10
+W | 10 | beras | b | 1 | 10
+W | 10 | beras | c | 1 | 10
+W | 11 | beras | a | 1 | 10
+W | 11 | beras | b | 1 | 10
+W | 11 | beras | c | 1 | 10
+T | beras | harga beras naik di pasar tradisional jakarta selama minggu kedua desember menurut data bmkg bulog dan kemenkeu
+# sloppy: sinyal tervalidasi tetapi teks diulang-ulang (anti-slop menolak)
+W | 0 | sloppy | a | 9 | 10
+W | 0 | sloppy | b | 8 | 10
+W | 0 | sloppy | c | 1 | 10
+T | sloppy | a a a a a a a a a a
+# sepi: laju sumber seragam, tidak tervalidasi
+W | 0 | sepi | a | 2 | 10
+W | 0 | sepi | b | 2 | 10
+W | 0 | sepi | c | 2 | 10
+T | sepi | laporan mingguan menunjukkan kondisi pasar stabil tanpa lonjakan harga berarti di wilayah tersebut

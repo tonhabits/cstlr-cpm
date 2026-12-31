@@ -1,0 +1,11 @@
+/target/
+build/
+out/
+.cache/
+reports/local/
+*.tmp
+*.log
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

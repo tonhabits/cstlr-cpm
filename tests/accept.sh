@@ -1,0 +1,149 @@
+#!/usr/bin/env bash
+# Tes acceptance CLI CSTLR-CPM. Pemakaian: bash tests/accept.sh [path-ke-binary]
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+BIN="${1:-$ROOT/target/release/cstlr}"
+if [ ! -x "$BIN" ]; then
+  echo "GAGAL: binary tidak ditemukan: $BIN"
+  exit 1
+fi
+BIN="$(cd "$(dirname "$BIN")" && pwd)/$(basename "$BIN")"
+
+TMP="$(mktemp -d "${TMPDIR:-/tmp}/cstlr-accept.XXXXXX")"
+trap 'rm -rf "$TMP"' EXIT
+
+PASS=0
+FAIL=0
+
+ok() { PASS=$((PASS + 1)); echo "LULUS: $1"; }
+bad() { FAIL=$((FAIL + 1)); echo "GAGAL: $1"; }
+
+check_eq() {
+  local name="$1" expected="$2" actual="$3"
+  if [ "$expected" = "$actual" ]; then ok "$name"; else bad "$name (harap=$expected dapat=$actual)"; fi
+}
+
+check_contains() {
+  local name="$1" needle="$2" haystack="$3"
+  if printf '%s' "$haystack" | grep -qF -- "$needle"; then ok "$name"; else bad "$name (tidak memuat: $needle)"; fi
+}
+
+check_exit() {
+  local name="$1" expected="$2" actual="$3"
+  if [ "$expected" = "$actual" ]; then ok "$name"; else bad "$name (exit harap=$expected dapat=$actual)"; fi
+}
+
+cd "$ROOT"
+
+# 1. version & help
+OUT="$("$BIN" version)"
+check_eq "version" "cstlr 0.1.0" "$OUT"
+OUT="$("$BIN" --help)"
+check_contains "help memuat pemakaian" "Pemakaian:" "$OUT"
+
+# 2. sha256 vektor NIST
+check_eq "hash abc" "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad" "$("$BIN" hash abc)"
+check_eq "hash kosong" "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855" "$("$BIN" hash "")"
+printf 'abc' > "$TMP/abc.bin"
+check_eq "hash-file" "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad" "$("$BIN" hash-file "$TMP/abc.bin")"
+
+# 3. proof trace deterministik + verifikasi + tamper
+"$BIN" trace-demo > "$TMP/demo1.jsonl"
+"$BIN" trace-demo > "$TMP/demo2.jsonl"
+check_eq "trace-demo deterministik" "$(sha256sum "$TMP/demo1.jsonl" | cut -d' ' -f1)" "$(sha256sum "$TMP/demo2.jsonl" | cut -d' ' -f1)"
+check_eq "trace-demo 6 langkah" "6" "$(wc -l < "$TMP/demo1.jsonl" | tr -d ' ')"
+OUT="$("$BIN" verify-trace "$TMP/demo1.jsonl")"
+check_contains "verify-trace OK" "TRACE_OK steps=6 head=" "$OUT"
+OUT="$("$BIN" trace-demo --out "$TMP/out.jsonl")"
+check_contains "trace-demo --out" "TRACE_WRITTEN steps=6 head=" "$OUT"
+check_eq "trace-demo --out identik stdout" "$(sha256sum "$TMP/demo1.jsonl" | cut -d' ' -f1)" "$(sha256sum "$TMP/out.jsonl" | cut -d' ' -f1)"
+sed 's/fakta: harga beras/fakta: harga beras palsu/' "$TMP/demo1.jsonl" > "$TMP/tamper.jsonl"
+set +e
+OUT="$("$BIN" verify-trace "$TMP/tamper.jsonl" 2>&1)"
+RC=$?
+set -e
+check_exit "verify-trace tolak tamper" "1" "$RC"
+check_contains "verify-trace pesan tamper" "TRACE_INVALID:" "$OUT"
+HEAD_FULL="$("$BIN" verify-trace "$TMP/demo1.jsonl" | sed -n 's/^TRACE_OK steps=6 head=//p')"
+check_eq "verify-trace --head cocok" "TRACE_OK steps=6 head=$HEAD_FULL" "$("$BIN" verify-trace "$TMP/demo1.jsonl" --head "$HEAD_FULL")"
+head -n 3 "$TMP/demo1.jsonl" > "$TMP/trunc.jsonl"
+set +e
+OUT="$("$BIN" verify-trace "$TMP/trunc.jsonl" --head "$HEAD_FULL" 2>&1)"
+RC=$?
+set -e
+check_exit "verify-trace tolak rantai terpotong (head mismatch)" "1" "$RC"
+check_contains "verify-trace pesan head mismatch" "TRACE_INVALID: head " "$OUT"
+sed 's/"seq":1,/"seq":1x/' "$TMP/demo1.jsonl" > "$TMP/rusak.jsonl"
+set +e
+"$BIN" verify-trace "$TMP/rusak.jsonl" >/dev/null 2>&1
+RC=$?
+set -e
+check_exit "verify-trace tolak JSONL rusak" "1" "$RC"
+
+# 4. knowledge graph SQLite
+DB="$TMP/kg.sqlite"
+OUT="$("$BIN" kg init "$DB")"
+check_eq "kg init" "KG_OK db=$DB schema=1 facts=0" "$OUT"
+OUT="$("$BIN" kg add "$DB" hujan menyebabkan permukaan_basah --source bmkg --time 2026-12-31)"
+check_contains "kg add FACT_ADDED" "FACT_ADDED hujan | menyebabkan | permukaan_basah | bmkg | 2026-12-31 | " "$OUT"
+HASH_ADDED="$(printf '%s' "$OUT" | awk -F' \\| ' '{print $6}')"
+check_eq "kg evidence_hash 64 hex" "64" "${#HASH_ADDED}"
+OUT="$("$BIN" kg add "$DB" hujan menyebabkan permukaan_basah --source bmkg --time 2026-12-31)"
+check_contains "kg add duplikat FACT_EXISTS" "FACT_EXISTS" "$OUT"
+check_eq "kg count setelah add" "KG_COUNT n=1" "$("$BIN" kg count "$DB")"
+OUT="$("$BIN" kg import "$DB" fixtures/facts_sample.txt)"
+check_eq "kg import" "KG_IMPORT added=5 existed=0" "$OUT"
+OUT="$("$BIN" kg import "$DB" fixtures/facts_sample.txt)"
+check_eq "kg import ulang idempoten" "KG_IMPORT added=0 existed=5" "$OUT"
+check_eq "kg count total" "KG_COUNT n=6" "$("$BIN" kg count "$DB")"
+OUT="$("$BIN" kg query "$DB" --subject harga_beras)"
+check_contains "kg query subject" "KG_QUERY rows=4" "$OUT"
+OUT="$("$BIN" kg query "$DB" --predicate naik)"
+check_contains "kg query predicate" "KG_QUERY rows=3" "$OUT"
+OUT="$("$BIN" kg query "$DB")"
+check_contains "kg query semua" "KG_QUERY rows=6" "$OUT"
+"$BIN" kg query "$DB" > "$TMP/q1.txt"
+"$BIN" kg query "$DB" > "$TMP/q2.txt"
+check_eq "kg query deterministik" "$(sha256sum "$TMP/q1.txt" | cut -d' ' -f1)" "$(sha256sum "$TMP/q2.txt" | cut -d' ' -f1)"
+printf 'a | b | c\n' > "$TMP/bad_facts.txt"
+set +e
+"$BIN" kg import "$DB" "$TMP/bad_facts.txt" >/dev/null 2>&1
+RC=$?
+set -e
+check_exit "kg import tolak baris invalid" "1" "$RC"
+check_eq "kg tetap 6 setelah import gagal" "KG_COUNT n=6" "$("$BIN" kg count "$DB")"
+
+# 5. TLR analyze deterministik
+"$BIN" tlr analyze fixtures/tlr_sample.tsv > "$TMP/tlr1.jsonl"
+"$BIN" tlr analyze fixtures/tlr_sample.tsv > "$TMP/tlr2.jsonl"
+check_eq "tlr deterministik" "$(sha256sum "$TMP/tlr1.jsonl" | cut -d' ' -f1)" "$(sha256sum "$TMP/tlr2.jsonl" | cut -d' ' -f1)"
+check_eq "tlr 3 keyword" "3" "$(wc -l < "$TMP/tlr1.jsonl" | tr -d ' ')"
+LINE_BERAS="$(grep '"keyword":"beras"' "$TMP/tlr1.jsonl")"
+check_contains "tlr beras validated" '"validated":true' "$LINE_BERAS"
+check_contains "tlr beras burst jendela 5..8" '"burst_levels":"000001111000"' "$LINE_BERAS"
+check_contains "tlr beras accepted" '"accepted":true' "$LINE_BERAS"
+check_contains "tlr beras sumber" '"sources":["a","b"]' "$LINE_BERAS"
+LINE_SLOPPY="$(grep '"keyword":"sloppy"' "$TMP/tlr1.jsonl")"
+check_contains "tlr sloppy ditolak anti-slop" '"accepted":false' "$LINE_SLOPPY"
+check_contains "tlr sloppy alasan ttr" 'ttr rendah' "$LINE_SLOPPY"
+LINE_SEPI="$(grep '"keyword":"sepi"' "$TMP/tlr1.jsonl")"
+check_contains "tlr sepi tidak tervalidasi" '"validated":false' "$LINE_SEPI"
+OUT="$("$BIN" tlr analyze fixtures/tlr_sample.tsv --z-min 0.9)"
+LINE_BERAS2="$(printf '%s\n' "$OUT" | grep '"keyword":"beras"')"
+check_contains "tlr z-min ketat menolak beras" '"validated":false' "$LINE_BERAS2"
+set +e
+"$BIN" tlr analyze "$TMP/tidak-ada.tsv" >/dev/null 2>&1
+RC=$?
+set -e
+check_exit "tlr berkas hilang exit 1" "1" "$RC"
+set +e
+"$BIN" perintah-tidak-ada >/dev/null 2>&1
+RC=$?
+set -e
+check_exit "perintah tidak dikenal exit 2" "2" "$RC"
+
+echo "RINGKASAN: $PASS lulus, $FAIL gagal"
+if [ "$FAIL" -ne 0 ]; then
+  exit 1
+fi

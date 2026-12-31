@@ -1,0 +1,17 @@
+# Changelog
+
+Semua perubahan penting proyek ini dicatat di berkas ini.
+Format mengikuti Keep a Changelog; versi mengikuti Semantic Versioning.
+
+## [0.1.0] - 2026-12-31
+
+### Added
+
+- Workspace Rust std-only (`Cargo.toml`) berisi tiga crate: `cstlr-core`, `cstlr-tlr`, `cstlr` (CLI), tanpa dependensi crate eksternal.
+- `cstlr-core`: implementasi SHA-256 murni Rust (vektor uji NIST), proof trace JSONL kanonik dengan hash chain SHA-256 per langkah (`hash = sha256_hex(seq\nkind\npayload\nprev_hash\n)`, genesis 64 nol), verifikasi rantai `verify_jsonl` dengan deteksi tamper/terpotong/rusak, dan knowledge graph SQLite via FFI `libsqlite3` (tabel `facts` dengan `UNIQUE(subject, predicate, object, source, time)` dan `evidence_hash` kanonik).
+- `cstlr-tlr`: Kleinberg 2-state burst (Viterbi deterministik, parameter lambda0/lambda1/gamma/sigma), z-score lintas sumber (rate = count/total, sigma populasi, sumber independen unik, validasi `z >= z_min` pada minimal `k` sumber), Shannon entropy + TTR anti-slop (alasan penolakan deterministik), dan pipeline `analyze` yang menghasilkan `TrendResult` JSON kanonik dengan `evidence_hash`.
+- CLI `cstlr`: `version`, `hash`, `hash-file`, `trace-demo [--out]`, `verify-trace <file> [--head]`, `kg init|add|import|query|count`, `tlr analyze <file.tsv>` dengan opsi ambang.
+- Fixture deterministik `fixtures/facts_sample.txt` dan `fixtures/tlr_sample.tsv` (tiga keyword: `beras` diterima dengan burst jendela 5..8, `sloppy` ditolak anti-slop, `sepi` tidak tervalidasi).
+- Acceptance test CLI `tests/accept.sh` (42 cek: SHA-256, trace determinisme/tamper/head anchoring, KG SQLite idempoten, TLR burst/z-score/anti-slop/determinisme) dan `scripts/verify.sh` (build, unit test workspace, acceptance, determinisme lintas-run, LTC gate CLI).
+- LTC gate `scripts/ltc_gate.py` (profil `red-bean`, `freepi` dilarang, memindai `.rs` dan `.tsv`), folder `ltc/` vendored (VERSION 0.2.1), dan workflow CI `verify.yml` + `ltc-acceptance.yml`.
+- Dokumentasi: `README.md`, `docs/ARCHITECTURE.md`, `docs/LTC_REDBEAN.md`, lisensi Apache-2.0.

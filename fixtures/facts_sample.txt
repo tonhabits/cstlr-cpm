@@ -1,0 +1,6 @@
+# fakta contoh CSTLR-CPM (subject | predicate | object | source | time)
+harga_beras | naik | 12_persen | bmkg | 2026-12-10
+harga_beras | naik | 12_persen | bulog | 2026-12-10
+harga_beras | naik | 12_persen | kemenkeu | 2026-12-10
+harga_beras | terjadi_di | pasar_tradisional_jakarta | bmkg | 2026-12-10
+pasar_tradisional_jakarta | lokasi | jakarta | bps | 2026-12-10

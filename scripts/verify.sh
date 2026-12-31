@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# Verifikasi penuh CSTLR-CPM: build, unit test, acceptance CLI, determinisme, LTC gate CLI.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT"
+
+echo "== CSTLR-CPM verify =="
+echo "-- build release (std-only, tanpa crate eksternal)"
+cargo build --release --locked
+
+echo "-- unit test workspace"
+cargo test --workspace --locked
+
+echo "-- acceptance CLI"
+bash tests/accept.sh target/release/cstlr
+
+echo "-- determinisme lintas-run"
+TMP="$(mktemp -d "${TMPDIR:-/tmp}/cstlr-verify.XXXXXX")"
+trap 'rm -rf "$TMP"' EXIT
+./target/release/cstlr trace-demo > "$TMP/trace_a.jsonl"
+./target/release/cstlr trace-demo > "$TMP/trace_b.jsonl"
+cmp "$TMP/trace_a.jsonl" "$TMP/trace_b.jsonl"
+./target/release/cstlr tlr analyze fixtures/tlr_sample.tsv > "$TMP/tlr_a.jsonl"
+./target/release/cstlr tlr analyze fixtures/tlr_sample.tsv > "$TMP/tlr_b.jsonl"
+cmp "$TMP/tlr_a.jsonl" "$TMP/tlr_b.jsonl"
+echo "DETERMINISME_OK trace=$(sha256sum "$TMP/trace_a.jsonl" | cut -d' ' -f1) tlr=$(sha256sum "$TMP/tlr_a.jsonl" | cut -d' ' -f1)"
+
+echo "-- LTC gate CLI tersedia"
+python3 scripts/ltc_gate.py --help >/dev/null
+echo "LTC_GATE_CLI_OK"
+
+echo "VERIFIKASI LULUS (CSTLR-CPM v0.1.0)"

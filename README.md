@@ -1,0 +1,84 @@
+# CSTLR-CPM
+
+Mesin deterministik nol-LLM untuk klaster red-bean: **proof trace** berantai hash SHA-256, **knowledge graph** SQLite, dan **validasi tren** (Kleinberg burst, z-score lintas sumber, Shannon entropy + TTR anti-slop).
+
+Repo ini adalah Sprint 0 dari arsitektur CSTLR-CPM dan bersifat aditif: tidak mengubah arsitektur `red-bean-1` maupun `red-bean-3`.
+
+## Prinsip
+
+- **Std-only**: workspace Rust tanpa crate eksternal. SHA-256 diimplementasikan murni di Rust; SQLite diakses lewat FFI ke `libsqlite3` sistem.
+- **Deterministik**: keluaran byte-identik lintas-run untuk input yang sama; tanpa jam dinding, tanpa RNG, tanpa jaringan, tanpa LLM.
+- **Terlacak**: setiap langkah penalaran tercatat sebagai record JSONL kanonik dengan hash chain SHA-256.
+- **Anti-slop**: teks sintesis wajib melewati ambang panjang minimum, type-token ratio, dan Shannon entropy.
+- **LTC**: seluruh berkas mengikuti Local Trusted Core; freepi dilarang permanen untuk klaster red-bean.
+
+## Struktur
+
+```
+crates/cstlr-core   SHA-256, proof-trace hash chain, KG SQLite (FFI libsqlite3)
+crates/cstlr-tlr    Kleinberg 2-state burst, z-score lintas sumber, entropy + TTR anti-slop
+crates/cstlr        CLI tunggal `cstlr`
+fixtures/           fixture deterministik untuk acceptance test
+tests/accept.sh     acceptance test CLI (42 cek)
+scripts/verify.sh   build + unit test + acceptance + determinisme
+scripts/ltc_gate.py pre-commit gate LTC (profile red-bean)
+ltc/                vendored LTC (Zona A/B, standalone acceptance test)
+docs/               arsitektur, LTC
+```
+
+## Build & verifikasi
+
+```bash
+cargo build --release --locked
+cargo test --workspace --locked
+bash tests/accept.sh target/release/cstlr
+bash scripts/verify.sh
+```
+
+Butuh `libsqlite3` sistem (Ubuntu: `libsqlite3-dev`). Tanpa crate eksternal; build tidak memerlukan jaringan.
+
+## Pemakaian CLI
+
+```bash
+cstlr version
+cstlr hash "abc"
+cstlr hash-file <berkas>
+cstlr trace-demo [--out trace.jsonl]
+cstlr verify-trace trace.jsonl [--head <hash>]
+cstlr kg init <db.sqlite>
+cstlr kg add <db.sqlite> <subjek> <predikat> <objek> --source <s> --time <t>
+cstlr kg import <db.sqlite> <fakta.txt>
+cstlr kg query <db.sqlite> [--subject <s>] [--predicate <p>]
+cstlr kg count <db.sqlite>
+cstlr tlr analyze <berkas.tsv> [opsi ambang]
+```
+
+Contoh:
+
+```bash
+cstlr trace-demo --out /tmp/demo.jsonl
+cstlr verify-trace /tmp/demo.jsonl
+# TRACE_OK steps=6 head=<sha256>
+
+cstlr kg init /tmp/kg.sqlite
+cstlr kg import /tmp/kg.sqlite fixtures/facts_sample.txt
+cstlr kg query /tmp/kg.sqlite --subject harga_beras
+
+cstlr tlr analyze fixtures/tlr_sample.tsv
+```
+
+Format keluaran dan rumus lengkap ada di [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## LTC gate
+
+```bash
+python3 scripts/ltc_gate.py            # memindai perubahan staged
+python3 scripts/ltc_gate.py --files README.md
+```
+
+Gate memakai LTC service Zona A (`127.0.0.1:8795`, override `LTC_URL`/`LTC_TOKEN`), profil `red-bean`, dan menolak K3 dengan redaksi > 0. Folder `ltc/` dikecualikan dari pemindaian; berkas `.rs` dan `.tsv` ikut dipindai. CI menjalankan `ltc-acceptance.yml` (standalone, tanpa layanan eksternal) dan `verify.yml`.
+
+## Status
+
+- Versi: **0.1.0** (Sprint 0, 31 Des 2026) — lihat [CHANGELOG.md](CHANGELOG.md).
+- Lisensi: Apache-2.0 (lihat [LICENSE](LICENSE)).

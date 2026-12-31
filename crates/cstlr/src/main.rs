@@ -1,0 +1,406 @@
+use cstlr_core::kg::{parse_fact_line, Fact, Kg};
+use cstlr_core::sha256::{sha256_file, sha256_hex};
+use cstlr_core::trace::Trace;
+use cstlr_tlr::{analyze, parse_tsv, AnalyzeParams};
+use std::process::ExitCode;
+
+const VERSION: &str = env!("CARGO_PKG_VERSION");
+
+fn usage() -> String {
+    format!(
+        "cstlr {} — CSTLR-CPM deterministic zero-LLM engine\n\
+\n\
+Pemakaian:\n\
+  cstlr version | --version\n\
+  cstlr hash <teks>\n\
+  cstlr hash-file <berkas>\n\
+  cstlr trace-demo [--out <berkas.jsonl>]\n\
+  cstlr verify-trace <berkas.jsonl> [--head <hash>]\n\
+  cstlr kg init <db.sqlite>\n\
+  cstlr kg add <db.sqlite> <subjek> <predikat> <objek> --source <s> --time <t>\n\
+  cstlr kg import <db.sqlite> <fakta.txt>\n\
+  cstlr kg query <db.sqlite> [--subject <s>] [--predicate <p>]\n\
+  cstlr kg count <db.sqlite>\n\
+  cstlr tlr analyze <berkas.tsv> [--z-min <f>] [--k <n>] [--lambda0 <f>] [--lambda1 <f>] [--gamma <f>] [--sigma <f>] [--min-tokens <n>] [--min-ttr <f>] [--min-entropy <f>]\n\
+\n\
+Keluaran deterministik; tanpa dependensi crate eksternal; KG memakai libsqlite3 sistem via FFI.",
+        VERSION
+    )
+}
+
+fn fail(msg: &str, code: u8) -> ExitCode {
+    eprintln!("CSTLR ERROR: {}", msg);
+    ExitCode::from(code)
+}
+
+fn need_arg(args: &[String], idx: &mut usize, name: &str) -> Result<String, String> {
+    *idx += 1;
+    args.get(*idx).cloned().ok_or_else(|| format!("opsi {} butuh nilai", name))
+}
+
+fn parse_f64_arg(value: &str, name: &str) -> Result<f64, String> {
+    let v: f64 = value.parse().map_err(|_| format!("nilai {} tidak valid: {:?}", name, value))?;
+    if !v.is_finite() {
+        return Err(format!("nilai {} harus berhingga", name));
+    }
+    Ok(v)
+}
+
+fn parse_usize_arg(value: &str, name: &str) -> Result<usize, String> {
+    value.parse().map_err(|_| format!("nilai {} tidak valid: {:?}", name, value))
+}
+
+fn demo_trace() -> Trace {
+    let mut trace = Trace::new();
+    trace.append("input", "fakta: harga beras naik 12% di pasar tradisional jakarta");
+    trace.append("rule", "kleinberg: burst terdeteksi pada jendela 5..8");
+    trace.append("evidence", "sumber: bmkg, bulog, kemenkeu (3 sumber independen)");
+    trace.append("zscore", "z=0.8433 lintas 3 sumber; ambang 0.5; k=2");
+    trace.append(
+        "synthesis",
+        "harga beras naik di pasar tradisional jakarta selama minggu kedua desember",
+    );
+    let head = trace.head().to_string();
+    trace.append("verdict", &format!("accepted=true; evidence_hash={}", head));
+    trace
+}
+
+fn cmd_trace_demo(args: &[String]) -> ExitCode {
+    let mut out: Option<String> = None;
+    let mut i = 0;
+    while i < args.len() {
+        match args[i].as_str() {
+            "--out" => match need_arg(args, &mut i, "--out") {
+                Ok(v) => out = Some(v),
+                Err(e) => return fail(&e, 2),
+            },
+            other => return fail(&format!("argumen tidak dikenal untuk trace-demo: {}", other), 2),
+        }
+        i += 1;
+    }
+    let trace = demo_trace();
+    match out {
+        Some(path) => match std::fs::write(&path, trace.to_jsonl()) {
+            Ok(()) => {
+                println!(
+                    "TRACE_WRITTEN steps={} head={} path={}",
+                    trace.records().len(),
+                    trace.head(),
+                    path
+                );
+                ExitCode::SUCCESS
+            }
+            Err(e) => fail(&format!("gagal menulis {}: {}", path, e), 1),
+        },
+        None => {
+            print!("{}", trace.to_jsonl());
+            ExitCode::SUCCESS
+        }
+    }
+}
+
+fn cmd_verify_trace(args: &[String]) -> ExitCode {
+    let mut file: Option<String> = None;
+    let mut expected_head: Option<String> = None;
+    let mut i = 0;
+    while i < args.len() {
+        match args[i].as_str() {
+            "--head" => match need_arg(args, &mut i, "--head") {
+                Ok(v) => expected_head = Some(v),
+                Err(e) => return fail(&e, 2),
+            },
+            other => {
+                if other.starts_with("--") {
+                    return fail(&format!("opsi tidak dikenal untuk verify-trace: {}", other), 2);
+                }
+                if file.is_some() {
+                    return fail("verify-trace butuh tepat satu berkas", 2);
+                }
+                file = Some(other.to_string());
+            }
+        }
+        i += 1;
+    }
+    let file = match file {
+        Some(f) => f,
+        None => return fail("verify-trace butuh satu berkas", 2),
+    };
+    let text = match std::fs::read_to_string(&file) {
+        Ok(t) => t,
+        Err(e) => return fail(&format!("gagal membaca {}: {}", file, e), 1),
+    };
+    match Trace::verify_jsonl(&text) {
+        Ok(summary) => {
+            if let Some(head) = expected_head {
+                if summary.head != head {
+                    eprintln!("TRACE_INVALID: head {} != {}", summary.head, head);
+                    return ExitCode::from(1);
+                }
+            }
+            println!("TRACE_OK steps={} head={}", summary.steps, summary.head);
+            ExitCode::SUCCESS
+        }
+        Err(e) => {
+            eprintln!("TRACE_INVALID: {}", e);
+            ExitCode::from(1)
+        }
+    }
+}
+
+fn cmd_kg(args: &[String]) -> ExitCode {
+    if args.is_empty() {
+        return fail("kg butuh subperintah: init|add|import|query|count", 2);
+    }
+    match args[0].as_str() {
+        "init" => {
+            if args.len() != 2 {
+                return fail("kg init butuh <db.sqlite>", 2);
+            }
+            match Kg::open(&args[1]) {
+                Ok(kg) => match kg.count() {
+                    Ok(n) => {
+                        println!("KG_OK db={} schema=1 facts={}", args[1], n);
+                        ExitCode::SUCCESS
+                    }
+                    Err(e) => fail(&e, 1),
+                },
+                Err(e) => fail(&e, 1),
+            }
+        }
+        "add" => {
+            if args.len() < 5 {
+                return fail("kg add butuh <db> <subjek> <predikat> <objek> --source <s> --time <t>", 2);
+            }
+            let db = &args[1];
+            let (subject, predicate, object) = (&args[2], &args[3], &args[4]);
+            let mut source: Option<String> = None;
+            let mut time: Option<String> = None;
+            let mut i = 5;
+            while i < args.len() {
+                match args[i].as_str() {
+                    "--source" => match need_arg(args, &mut i, "--source") {
+                        Ok(v) => source = Some(v),
+                        Err(e) => return fail(&e, 2),
+                    },
+                    "--time" => match need_arg(args, &mut i, "--time") {
+                        Ok(v) => time = Some(v),
+                        Err(e) => return fail(&e, 2),
+                    },
+                    other => return fail(&format!("argumen tidak dikenal untuk kg add: {}", other), 2),
+                }
+                i += 1;
+            }
+            let (source, time) = match (source, time) {
+                (Some(s), Some(t)) => (s, t),
+                _ => return fail("kg add wajib --source dan --time", 2),
+            };
+            let fact = Fact::new(subject, predicate, object, &source, &time);
+            if let Err(e) = cstlr_core::kg::validate_fact_fields(subject, predicate, object, &source, &time) {
+                return fail(&e, 2);
+            }
+            let kg = match Kg::open(db) {
+                Ok(k) => k,
+                Err(e) => return fail(&e, 1),
+            };
+            match kg.add_fact(&fact) {
+                Ok(true) => {
+                    println!("FACT_ADDED {}", fact.canonical_line());
+                    ExitCode::SUCCESS
+                }
+                Ok(false) => {
+                    println!("FACT_EXISTS {}", fact.canonical_line());
+                    ExitCode::SUCCESS
+                }
+                Err(e) => fail(&e, 1),
+            }
+        }
+        "import" => {
+            if args.len() != 3 {
+                return fail("kg import butuh <db> <fakta.txt>", 2);
+            }
+            let text = match std::fs::read_to_string(&args[2]) {
+                Ok(t) => t,
+                Err(e) => return fail(&format!("gagal membaca {}: {}", args[2], e), 1),
+            };
+            let mut facts = Vec::new();
+            for (idx, raw) in text.lines().enumerate() {
+                let line = raw.trim();
+                if line.is_empty() || line.starts_with('#') {
+                    continue;
+                }
+                match parse_fact_line(line) {
+                    Ok(f) => facts.push(f),
+                    Err(e) => return fail(&format!("baris {}: {}", idx + 1, e), 1),
+                }
+            }
+            let kg = match Kg::open(&args[1]) {
+                Ok(k) => k,
+                Err(e) => return fail(&e, 1),
+            };
+            match kg.import_facts(&facts) {
+                Ok((added, existed)) => {
+                    println!("KG_IMPORT added={} existed={}", added, existed);
+                    ExitCode::SUCCESS
+                }
+                Err(e) => fail(&e, 1),
+            }
+        }
+        "query" => {
+            if args.len() < 2 {
+                return fail("kg query butuh <db> [--subject <s>] [--predicate <p>]", 2);
+            }
+            let db = &args[1];
+            let mut subject: Option<String> = None;
+            let mut predicate: Option<String> = None;
+            let mut i = 2;
+            while i < args.len() {
+                match args[i].as_str() {
+                    "--subject" => match need_arg(args, &mut i, "--subject") {
+                        Ok(v) => subject = Some(v),
+                        Err(e) => return fail(&e, 2),
+                    },
+                    "--predicate" => match need_arg(args, &mut i, "--predicate") {
+                        Ok(v) => predicate = Some(v),
+                        Err(e) => return fail(&e, 2),
+                    },
+                    other => return fail(&format!("argumen tidak dikenal untuk kg query: {}", other), 2),
+                }
+                i += 1;
+            }
+            let kg = match Kg::open(db) {
+                Ok(k) => k,
+                Err(e) => return fail(&e, 1),
+            };
+            match kg.query(subject.as_deref(), predicate.as_deref()) {
+                Ok(rows) => {
+                    for f in &rows {
+                        println!("{}", f.canonical_line());
+                    }
+                    println!("KG_QUERY rows={}", rows.len());
+                    ExitCode::SUCCESS
+                }
+                Err(e) => fail(&e, 1),
+            }
+        }
+        "count" => {
+            if args.len() != 2 {
+                return fail("kg count butuh <db>", 2);
+            }
+            let kg = match Kg::open(&args[1]) {
+                Ok(k) => k,
+                Err(e) => return fail(&e, 1),
+            };
+            match kg.count() {
+                Ok(n) => {
+                    println!("KG_COUNT n={}", n);
+                    ExitCode::SUCCESS
+                }
+                Err(e) => fail(&e, 1),
+            }
+        }
+        other => fail(&format!("subperintah kg tidak dikenal: {}", other), 2),
+    }
+}
+
+fn cmd_tlr(args: &[String]) -> ExitCode {
+    if args.is_empty() || args[0] != "analyze" {
+        return fail("tlr butuh subperintah: analyze <berkas.tsv>", 2);
+    }
+    if args.len() < 2 {
+        return fail("tlr analyze butuh <berkas.tsv>", 2);
+    }
+    let path = &args[1];
+    let mut params = AnalyzeParams::default();
+    let mut i = 2;
+    while i < args.len() {
+        let name = args[i].as_str();
+        let value = match need_arg(args, &mut i, name) {
+            Ok(v) => v,
+            Err(e) => return fail(&e, 2),
+        };
+        let res: Result<(), String> = match name {
+            "--z-min" => parse_f64_arg(&value, name).map(|v| params.z_min = v),
+            "--k" => parse_usize_arg(&value, name).map(|v| params.k = v),
+            "--lambda0" => parse_f64_arg(&value, name).map(|v| params.kleinberg.lambda0 = v),
+            "--lambda1" => parse_f64_arg(&value, name).map(|v| params.kleinberg.lambda1 = v),
+            "--gamma" => parse_f64_arg(&value, name).map(|v| params.kleinberg.gamma = v),
+            "--sigma" => parse_f64_arg(&value, name).map(|v| params.kleinberg.sigma = v),
+            "--min-tokens" => parse_usize_arg(&value, name).map(|v| params.antislop.min_tokens = v),
+            "--min-ttr" => parse_f64_arg(&value, name).map(|v| params.antislop.min_ttr = v),
+            "--min-entropy" => parse_f64_arg(&value, name).map(|v| params.antislop.min_entropy = v),
+            other => Err(format!("opsi tidak dikenal untuk tlr analyze: {}", other)),
+        };
+        if let Err(e) = res {
+            return fail(&e, 2);
+        }
+        i += 1;
+    }
+    if params.k == 0 {
+        return fail("--k minimal 1", 2);
+    }
+    if params.kleinberg.lambda0 <= 0.0 || params.kleinberg.lambda1 <= 0.0 || params.kleinberg.lambda1 < params.kleinberg.lambda0 {
+        return fail("lambda0/lambda1 harus > 0 dan lambda1 >= lambda0", 2);
+    }
+    if params.kleinberg.gamma < 0.0 || params.kleinberg.sigma <= 0.0 {
+        return fail("gamma harus >= 0 dan sigma > 0", 2);
+    }
+    let text = match std::fs::read_to_string(path) {
+        Ok(t) => t,
+        Err(e) => return fail(&format!("gagal membaca {}: {}", path, e), 1),
+    };
+    let inputs = match parse_tsv(&text) {
+        Ok(v) => v,
+        Err(e) => return fail(&e, 1),
+    };
+    let mut outputs = Vec::new();
+    for input in &inputs {
+        match analyze(input, &params) {
+            Ok(r) => outputs.push(r),
+            Err(e) => return fail(&format!("{}: {}", input.keyword, e), 1),
+        }
+    }
+    for r in &outputs {
+        println!("{}", r.canonical_json());
+    }
+    ExitCode::SUCCESS
+}
+
+fn main() -> ExitCode {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    if args.is_empty() {
+        println!("{}", usage());
+        return ExitCode::from(2);
+    }
+    match args[0].as_str() {
+        "version" | "--version" | "-V" => {
+            println!("cstlr {}", VERSION);
+            ExitCode::SUCCESS
+        }
+        "help" | "--help" | "-h" => {
+            println!("{}", usage());
+            ExitCode::SUCCESS
+        }
+        "hash" => {
+            let text = args[1..].join(" ");
+            println!("{}", sha256_hex(text.as_bytes()));
+            ExitCode::SUCCESS
+        }
+        "hash-file" => {
+            if args.len() != 2 {
+                return fail("hash-file butuh satu berkas", 2);
+            }
+            match sha256_file(std::path::Path::new(&args[1])) {
+                Ok(h) => {
+                    println!("{}", h);
+                    ExitCode::SUCCESS
+                }
+                Err(e) => fail(&format!("gagal membaca {}: {}", args[1], e), 1),
+            }
+        }
+        "trace-demo" => cmd_trace_demo(&args[1..]),
+        "verify-trace" => cmd_verify_trace(&args[1..]),
+        "kg" => cmd_kg(&args[1..]),
+        "tlr" => cmd_tlr(&args[1..]),
+        other => fail(&format!("perintah tidak dikenal: {} (pakai --help)", other), 2),
+    }
+}

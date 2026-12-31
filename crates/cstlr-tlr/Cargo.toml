@@ -1,0 +1,9 @@
+[package]
+name = "cstlr-tlr"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "CSTLR-CPM trend validation layer: Kleinberg 2-state burst, cross-source z-score, Shannon entropy + TTR anti-slop (std-only)"
+
+[dependencies]
+cstlr-core = { path = "../cstlr-core" }

@@ -1,0 +1,14 @@
+[package]
+name = "cstlr"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "CSTLR-CPM deterministic zero-LLM CLI"
+
+[[bin]]
+name = "cstlr"
+path = "src/main.rs"
+
+[dependencies]
+cstlr-core = { path = "../cstlr-core" }
+cstlr-tlr = { path = "../cstlr-tlr" }
