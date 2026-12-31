@@ -145,3 +145,18 @@ Evaluator Datalog deterministik std-only untuk aturan turunan di atas fakta KG.
 - **Semi-naive**: setiap strata dievaluasi berurutan; putaran awal mengevaluasi semua aturan strata terhadap relasi yang ada, lalu iterasi memakai delta fakta baru per predikat strata (varian join dengan satu literal delta) sampai delta kosong. Negasi diperiksa terhadap strata lebih rendah yang sudah final. Relasi dan keluaran diurutkan (`BTreeMap`/`BTreeSet`) sehingga byte-identik lintas-run.
 - **Keluaran CLI**: `cstlr datalog <program.dl> [--derived]` mencetak fakta `pred(a, b).` terurut lalu baris ringkasan `DATALOG_OK facts=N derived=M strata=K`; `--derived` hanya mencetak fakta turunan baru (bukan fakta EDB).
 - **Fixture**: `fixtures/datalog_sample.dl` (jangkauan graf + `root` + `unreachable` dengan negasi; 26 fakta, 19 turunan, 2 strata) dan `fixtures/datalog_unstratified.dl` (ditolak).
+
+## 5. Aturan TLR → KG (`cstlr-tlr::to_kg`)
+
+Setiap `TrendResult` dipetakan deterministik menjadi 6 fakta KG dengan `source` dan `time` dari pemanggil (divalidasi: tanpa `|`, newline, `\r`, `0x1f`, tidak kosong):
+
+| Predikat | Objek |
+|---|---|
+| `trend_accepted` | `true` / `false` |
+| `trend_validated` | `true` / `false` |
+| `trend_burst` | string level burst (`0`/`1`, mis. `000001111000`) |
+| `trend_max_z` | `{:.4}` dari `max_z` |
+| `trend_sources` | sumber dipisah koma terurut, atau `-` bila kosong |
+| `trend_evidence` | `evidence_hash` kanonik `TrendResult` |
+
+CLI: `cstlr tlr to-kg <berkas.tsv> <db.sqlite> --source <s> --time <t> [opsi ambang]` menjalankan pipeline `analyze` yang sama lalu `Kg::import_facts` transaksional; ringkasan `TLR_KG facts=N added=X existed=Y`; impor ulang idempoten (`added=0`). Fixture `fixtures/tlr_sample.tsv` menghasilkan 18 fakta (3 keyword × 6 aturan).

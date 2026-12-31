@@ -10,6 +10,7 @@ Format mengikuti Keep a Changelog; versi mengikuti Semantic Versioning.
 - Crate baru `cstlr-datalog` (std-only): parser Datalog (`pred(a, b).`, aturan `head :- body`, `not` negasi, komentar `%`/`#`, wildcard `_`), validasi arity + keamanan variabel (head dan negasi harus terikat literal positif), stratifikasi graf dependensi (menolak siklus negasi), dan evaluator semi-naive deterministik dengan keluaran terurut.
 - CLI `cstlr datalog <program.dl> [--derived]`: mencetak fakta `pred(a, b).` terurut + ringkasan `DATALOG_OK facts=N derived=M strata=K`; galat `DATALOG_INVALID:` (exit 2) untuk program tidak valid/tidak terstratifikasi, exit 1 untuk berkas hilang.
 - Fixture `fixtures/datalog_sample.dl` (jangkauan graf + `root` + `unreachable`; 26 fakta, 19 turunan, 2 strata) dan `fixtures/datalog_unstratified.dl`; 12 unit test `cstlr-datalog` + 15 cek acceptance baru (total 57 cek) + determinisme `datalog` di `scripts/verify.sh`.
+- Aturan TLR → KG (`cstlr-tlr::to_kg`): setiap `TrendResult` menjadi 6 fakta deterministik (`trend_accepted`, `trend_validated`, `trend_burst`, `trend_max_z`, `trend_sources`, `trend_evidence`) dengan `source`/`time` tervalidasi; CLI `cstlr tlr to-kg <berkas.tsv> <db.sqlite> --source <s> --time <t> [opsi ambang]` → `TLR_KG facts=18 added=18 existed=0` (idempoten, transaksional); 3 unit test baru (total 38) + 15 cek acceptance baru (total 72 cek).
 
 ## [0.1.0] - 2026-12-31
 

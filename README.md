@@ -20,7 +20,7 @@ crates/cstlr-tlr    Kleinberg 2-state burst, z-score lintas sumber, entropy + TT
 crates/cstlr-datalog Datalog semi-naive + negasi terstratifikasi (deterministik)
 crates/cstlr        CLI tunggal `cstlr`
 fixtures/           fixture deterministik untuk acceptance test
-tests/accept.sh     acceptance test CLI (57 cek)
+tests/accept.sh     acceptance test CLI (72 cek)
 scripts/verify.sh   build + unit test + acceptance + determinisme
 scripts/ltc_gate.py pre-commit gate LTC (profile red-bean)
 ltc/                vendored LTC (Zona A/B, standalone acceptance test)
@@ -53,6 +53,7 @@ cstlr kg query <db.sqlite> [--subject <s>] [--predicate <p>]
 cstlr kg count <db.sqlite>
 cstlr tlr analyze <berkas.tsv> [opsi ambang]
 cstlr datalog <program.dl> [--derived]
+cstlr tlr to-kg <berkas.tsv> <db.sqlite> --source <s> --time <t> [opsi ambang]
 ```
 
 Contoh:
@@ -70,6 +71,9 @@ cstlr tlr analyze fixtures/tlr_sample.tsv
 
 cstlr datalog fixtures/datalog_sample.dl
 # DATALOG_OK facts=26 derived=19 strata=2
+
+cstlr tlr to-kg fixtures/tlr_sample.tsv /tmp/tlr.sqlite --source tlr --time 2026-12-31
+# TLR_KG facts=18 added=18 existed=0
 ```
 
 Format keluaran dan rumus lengkap ada di [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).

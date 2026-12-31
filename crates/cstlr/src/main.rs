@@ -2,7 +2,7 @@ use cstlr_core::kg::{parse_fact_line, Fact, Kg};
 use cstlr_core::sha256::{sha256_file, sha256_hex};
 use cstlr_core::trace::Trace;
 use cstlr_datalog::{evaluate, parse_program};
-use cstlr_tlr::{analyze, parse_tsv, AnalyzeParams};
+use cstlr_tlr::{analyze, parse_tsv, results_to_kg_facts, AnalyzeParams};
 use std::process::ExitCode;
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -24,6 +24,7 @@ Pemakaian:\n\
   cstlr kg count <db.sqlite>\n\
   cstlr tlr analyze <berkas.tsv> [--z-min <f>] [--k <n>] [--lambda0 <f>] [--lambda1 <f>] [--gamma <f>] [--sigma <f>] [--min-tokens <n>] [--min-ttr <f>] [--min-entropy <f>]\n\
   cstlr datalog <program.dl> [--derived]\n\
+  cstlr tlr to-kg <berkas.tsv> <db.sqlite> --source <s> --time <t> [opsi ambang]\n\
 \n\
 Keluaran deterministik; tanpa dependensi crate eksternal; KG memakai libsqlite3 sistem via FFI.",
         VERSION
@@ -305,15 +306,31 @@ fn cmd_kg(args: &[String]) -> ExitCode {
 }
 
 fn cmd_tlr(args: &[String]) -> ExitCode {
-    if args.is_empty() || args[0] != "analyze" {
-        return fail("tlr butuh subperintah: analyze <berkas.tsv>", 2);
+    if args.is_empty() {
+        return fail("tlr butuh subperintah: analyze|to-kg", 2);
     }
+    let sub = args[0].as_str();
+    let to_kg = match sub {
+        "analyze" => false,
+        "to-kg" => true,
+        other => return fail(&format!("subperintah tlr tidak dikenal: {}", other), 2),
+    };
     if args.len() < 2 {
-        return fail("tlr analyze butuh <berkas.tsv>", 2);
+        return fail(&format!("tlr {} butuh <berkas.tsv>", sub), 2);
     }
     let path = &args[1];
-    let mut params = AnalyzeParams::default();
+    let mut db: Option<String> = None;
+    let mut source: Option<String> = None;
+    let mut time: Option<String> = None;
     let mut i = 2;
+    if to_kg {
+        if args.len() < 3 {
+            return fail("tlr to-kg butuh <berkas.tsv> <db.sqlite> --source <s> --time <t>", 2);
+        }
+        db = Some(args[2].clone());
+        i = 3;
+    }
+    let mut params = AnalyzeParams::default();
     while i < args.len() {
         let name = args[i].as_str();
         let value = match need_arg(args, &mut i, name) {
@@ -321,6 +338,14 @@ fn cmd_tlr(args: &[String]) -> ExitCode {
             Err(e) => return fail(&e, 2),
         };
         let res: Result<(), String> = match name {
+            "--source" if to_kg => {
+                source = Some(value);
+                Ok(())
+            }
+            "--time" if to_kg => {
+                time = Some(value);
+                Ok(())
+            }
             "--z-min" => parse_f64_arg(&value, name).map(|v| params.z_min = v),
             "--k" => parse_usize_arg(&value, name).map(|v| params.k = v),
             "--lambda0" => parse_f64_arg(&value, name).map(|v| params.kleinberg.lambda0 = v),
@@ -330,7 +355,7 @@ fn cmd_tlr(args: &[String]) -> ExitCode {
             "--min-tokens" => parse_usize_arg(&value, name).map(|v| params.antislop.min_tokens = v),
             "--min-ttr" => parse_f64_arg(&value, name).map(|v| params.antislop.min_ttr = v),
             "--min-entropy" => parse_f64_arg(&value, name).map(|v| params.antislop.min_entropy = v),
-            other => Err(format!("opsi tidak dikenal untuk tlr analyze: {}", other)),
+            other => Err(format!("opsi tidak dikenal untuk tlr {}: {}", sub, other)),
         };
         if let Err(e) = res {
             return fail(&e, 2);
@@ -361,10 +386,36 @@ fn cmd_tlr(args: &[String]) -> ExitCode {
             Err(e) => return fail(&format!("{}: {}", input.keyword, e), 1),
         }
     }
-    for r in &outputs {
-        println!("{}", r.canonical_json());
+    if !to_kg {
+        for r in &outputs {
+            println!("{}", r.canonical_json());
+        }
+        return ExitCode::SUCCESS;
     }
-    ExitCode::SUCCESS
+    let db = db.unwrap_or_default();
+    let source = match source {
+        Some(s) => s,
+        None => return fail("tlr to-kg wajib --source <s>", 2),
+    };
+    let time = match time {
+        Some(t) => t,
+        None => return fail("tlr to-kg wajib --time <t>", 2),
+    };
+    let facts = match results_to_kg_facts(&outputs, &source, &time) {
+        Ok(f) => f,
+        Err(e) => return fail(&e, 1),
+    };
+    let kg = match Kg::open(&db) {
+        Ok(k) => k,
+        Err(e) => return fail(&e, 1),
+    };
+    match kg.import_facts(&facts) {
+        Ok((added, existed)) => {
+            println!("TLR_KG facts={} added={} existed={}", facts.len(), added, existed);
+            ExitCode::SUCCESS
+        }
+        Err(e) => fail(&e, 1),
+    }
 }
 
 fn cmd_datalog(args: &[String]) -> ExitCode {

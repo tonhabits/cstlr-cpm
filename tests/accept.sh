@@ -176,6 +176,37 @@ RC=$?
 set -e
 check_exit "datalog berkas hilang exit 1" "1" "$RC"
 
+# 7. Aturan TLR -> KG
+TLRDB="$TMP/tlr_kg.sqlite"
+OUT="$("$BIN" tlr to-kg fixtures/tlr_sample.tsv "$TLRDB" --source tlr --time 2026-12-31)"
+check_eq "tlr to-kg impor" "TLR_KG facts=18 added=18 existed=0" "$OUT"
+OUT="$("$BIN" tlr to-kg fixtures/tlr_sample.tsv "$TLRDB" --source tlr --time 2026-12-31)"
+check_eq "tlr to-kg idempoten" "TLR_KG facts=18 added=0 existed=18" "$OUT"
+check_eq "tlr to-kg kg count" "KG_COUNT n=18" "$("$BIN" kg count "$TLRDB")"
+OUT="$("$BIN" kg query "$TLRDB" --subject beras)"
+check_contains "tlr to-kg beras 6 fakta" "KG_QUERY rows=6" "$OUT"
+check_contains "tlr to-kg beras accepted" "beras | trend_accepted | true | tlr | 2026-12-31 | " "$OUT"
+check_contains "tlr to-kg beras burst" "beras | trend_burst | 000001111000 | tlr | 2026-12-31 | " "$OUT"
+check_contains "tlr to-kg beras evidence" "beras | trend_evidence | b9794bb3b555d4c1e644777cf086ad9b3048137476936663d3a4e56800a26f1a | " "$OUT"
+OUT="$("$BIN" kg query "$TLRDB" --predicate trend_accepted)"
+check_contains "tlr to-kg trend_accepted 3 baris" "KG_QUERY rows=3" "$OUT"
+check_contains "tlr to-kg sloppy ditolak" "sloppy | trend_accepted | false | tlr | 2026-12-31 | " "$OUT"
+OUT="$("$BIN" kg query "$TLRDB" --predicate trend_max_z)"
+check_contains "tlr to-kg max_z beras" "beras | trend_max_z | 0.8429 | tlr | 2026-12-31 | " "$OUT"
+set +e
+OUT="$("$BIN" tlr to-kg fixtures/tlr_sample.tsv "$TMP/tlr2.sqlite" 2>&1)"
+RC=$?
+set -e
+check_exit "tlr to-kg tanpa --source exit 2" "2" "$RC"
+check_contains "tlr to-kg pesan --source" "wajib --source" "$OUT"
+set +e
+OUT="$("$BIN" tlr to-kg fixtures/tlr_sample.tsv "$TMP/tlr3.sqlite" --source 'bad|src' --time t0 2>&1)"
+RC=$?
+set -e
+check_exit "tlr to-kg tolak source invalid" "1" "$RC"
+check_contains "tlr to-kg pesan source invalid" "terlarang" "$OUT"
+check_eq "tlr to-kg db tetap 18" "KG_COUNT n=18" "$("$BIN" kg count "$TLRDB")"
+
 echo "RINGKASAN: $PASS lulus, $FAIL gagal"
 if [ "$FAIL" -ne 0 ]; then
   exit 1
