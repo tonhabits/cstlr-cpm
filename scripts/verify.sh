@@ -33,4 +33,4 @@ echo "-- LTC gate CLI tersedia"
 python3 scripts/ltc_gate.py --help >/dev/null
 echo "LTC_GATE_CLI_OK"
 
-echo "VERIFIKASI LULUS (CSTLR-CPM v0.1.0)"
+echo "VERIFIKASI LULUS (CSTLR-CPM v0.2.0)"

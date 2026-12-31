@@ -3,7 +3,7 @@
 Semua perubahan penting proyek ini dicatat di berkas ini.
 Format mengikuti Keep a Changelog; versi mengikuti Semantic Versioning.
 
-## [Unreleased] — Sprint 1: Datalog semi-naive + negasi terstratifikasi
+## [0.2.0] - 2027-01-01 — Sprint 1: Datalog semi-naive + negasi terstratifikasi, aturan TLR → KG, jembatan JSONL
 
 ### Added
 

@@ -110,7 +110,7 @@ Penolakan mencantumkan alasan deterministik (`terlalu pendek`, `ttr rendah`, `en
 
 | Perintah | Keluaran sukses |
 |---|---|
-| `version` | `cstlr 0.1.0` |
+| `version` | `cstlr 0.2.0` |
 | `hash <teks>` | hex SHA-256 |
 | `hash-file <berkas>` | hex SHA-256 |
 | `trace-demo [--out <f>]` | JSONL atau `TRACE_WRITTEN steps=N head=<hash> path=<f>` |
@@ -121,6 +121,10 @@ Penolakan mencantumkan alasan deterministik (`terlalu pendek`, `ttr rendah`, `en
 | `kg query <db> [opsi]` | baris fakta + `KG_QUERY rows=N` |
 | `kg count <db>` | `KG_COUNT n=N` |
 | `tlr analyze <f.tsv> [opsi]` | JSON kanonik per keyword |
+| `tlr to-kg <f.tsv> <db> --source <s> --time <t> [opsi]` | `TLR_KG facts=N added=X existed=Y` |
+| `datalog <program.dl> [--derived]` | fakta `pred(a, b).` + `DATALOG_OK facts=N derived=M strata=K` |
+| `jsonl export <db> [--out <f>] [--subject <s>] [--predicate <p>]` | JSONL kanonik + `JSONL_EXPORT facts=N [path=<f>]` |
+| `jsonl import <db> <f> [--format cstlr\|rb1\|rb3] [--source <s>] [--time <t>]` | `JSONL_IMPORT facts=N added=X existed=Y` |
 
 Kode keluar: 0 sukses, 1 galat runtime/verifikasi, 2 galat pemakaian. Galat runtime ke stderr dengan prefiks `CSTLR ERROR:` (atau `TRACE_INVALID:` untuk verifikasi trace).
 
@@ -132,10 +136,11 @@ Kode keluar: 0 sukses, 1 galat runtime/verifikasi, 2 galat pemakaian. Galat runt
 
 ## 7. Roadmap singkat
 
-- Sprint 0 (selesai): fondasi core, TLR, CLI, tes deterministik, LTC gate + CI.
-- Sprint berikutnya: sintesis konten berbasis template + proof trace, integrasi KG ke TLR (fakta sebagai evidence), rilis biner Linux/Windows, dan perluasan fixture.
+- Sprint 0 (selesai, v0.1.0): fondasi core, TLR, CLI, tes deterministik, LTC gate + CI.
+- Sprint 1 (selesai, v0.2.0): Datalog semi-naive + negasi terstratifikasi, aturan TLR → KG, jembatan JSONL red-bean-1/red-bean-3, 43 unit test + 92 cek acceptance, rilis biner Linux/Windows.
+- Sprint berikutnya: CSP (Z3/OR-Tools), CPM CFG + sintesis AV, integrasi KG ke TLR (fakta sebagai evidence), perluasan fixture.
 
-## 4. Datalog (`cstlr-datalog`)
+## 8. Datalog (`cstlr-datalog`)
 
 Evaluator Datalog deterministik std-only untuk aturan turunan di atas fakta KG.
 
@@ -146,7 +151,7 @@ Evaluator Datalog deterministik std-only untuk aturan turunan di atas fakta KG.
 - **Keluaran CLI**: `cstlr datalog <program.dl> [--derived]` mencetak fakta `pred(a, b).` terurut lalu baris ringkasan `DATALOG_OK facts=N derived=M strata=K`; `--derived` hanya mencetak fakta turunan baru (bukan fakta EDB).
 - **Fixture**: `fixtures/datalog_sample.dl` (jangkauan graf + `root` + `unreachable` dengan negasi; 26 fakta, 19 turunan, 2 strata) dan `fixtures/datalog_unstratified.dl` (ditolak).
 
-## 5. Aturan TLR → KG (`cstlr-tlr::to_kg`)
+## 9. Aturan TLR → KG (`cstlr-tlr::to_kg`)
 
 Setiap `TrendResult` dipetakan deterministik menjadi 6 fakta KG dengan `source` dan `time` dari pemanggil (divalidasi: tanpa `|`, newline, `\r`, `0x1f`, tidak kosong):
 
@@ -161,7 +166,7 @@ Setiap `TrendResult` dipetakan deterministik menjadi 6 fakta KG dengan `source` 
 
 CLI: `cstlr tlr to-kg <berkas.tsv> <db.sqlite> --source <s> --time <t> [opsi ambang]` menjalankan pipeline `analyze` yang sama lalu `Kg::import_facts` transaksional; ringkasan `TLR_KG facts=N added=X existed=Y`; impor ulang idempoten (`added=0`). Fixture `fixtures/tlr_sample.tsv` menghasilkan 18 fakta (3 keyword × 6 aturan).
 
-## 6. Jembatan JSONL (`cstlr-core::jsonl` + CLI `jsonl`)
+## 10. Jembatan JSONL (`cstlr-core::jsonl` + CLI `jsonl`)
 
 Ekspor/impor fakta KG sebagai JSONL kanonik; jembatan read-only dari red-bean-1/red-bean-3 (tidak ada penulisan balik ke repo lama).
 
