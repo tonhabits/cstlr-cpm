@@ -3,6 +3,14 @@
 Semua perubahan penting proyek ini dicatat di berkas ini.
 Format mengikuti Keep a Changelog; versi mengikuti Semantic Versioning.
 
+## [Unreleased] — Sprint 1: Datalog semi-naive + negasi terstratifikasi
+
+### Added
+
+- Crate baru `cstlr-datalog` (std-only): parser Datalog (`pred(a, b).`, aturan `head :- body`, `not` negasi, komentar `%`/`#`, wildcard `_`), validasi arity + keamanan variabel (head dan negasi harus terikat literal positif), stratifikasi graf dependensi (menolak siklus negasi), dan evaluator semi-naive deterministik dengan keluaran terurut.
+- CLI `cstlr datalog <program.dl> [--derived]`: mencetak fakta `pred(a, b).` terurut + ringkasan `DATALOG_OK facts=N derived=M strata=K`; galat `DATALOG_INVALID:` (exit 2) untuk program tidak valid/tidak terstratifikasi, exit 1 untuk berkas hilang.
+- Fixture `fixtures/datalog_sample.dl` (jangkauan graf + `root` + `unreachable`; 26 fakta, 19 turunan, 2 strata) dan `fixtures/datalog_unstratified.dl`; 12 unit test `cstlr-datalog` + 15 cek acceptance baru (total 57 cek) + determinisme `datalog` di `scripts/verify.sh`.
+
 ## [0.1.0] - 2026-12-31
 
 ### Added

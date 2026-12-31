@@ -1,0 +1,4 @@
+% Program tidak terstratifikasi: q dan r saling menegasi dalam siklus.
+p(a).
+q(X) :- p(X), not r(X).
+r(X) :- p(X), not q(X).

@@ -1,6 +1,7 @@
 use cstlr_core::kg::{parse_fact_line, Fact, Kg};
 use cstlr_core::sha256::{sha256_file, sha256_hex};
 use cstlr_core::trace::Trace;
+use cstlr_datalog::{evaluate, parse_program};
 use cstlr_tlr::{analyze, parse_tsv, AnalyzeParams};
 use std::process::ExitCode;
 
@@ -22,6 +23,7 @@ Pemakaian:\n\
   cstlr kg query <db.sqlite> [--subject <s>] [--predicate <p>]\n\
   cstlr kg count <db.sqlite>\n\
   cstlr tlr analyze <berkas.tsv> [--z-min <f>] [--k <n>] [--lambda0 <f>] [--lambda1 <f>] [--gamma <f>] [--sigma <f>] [--min-tokens <n>] [--min-ttr <f>] [--min-entropy <f>]\n\
+  cstlr datalog <program.dl> [--derived]\n\
 \n\
 Keluaran deterministik; tanpa dependensi crate eksternal; KG memakai libsqlite3 sistem via FFI.",
         VERSION
@@ -365,6 +367,55 @@ fn cmd_tlr(args: &[String]) -> ExitCode {
     ExitCode::SUCCESS
 }
 
+fn cmd_datalog(args: &[String]) -> ExitCode {
+    let mut file: Option<String> = None;
+    let mut derived_only = false;
+    let mut i = 0;
+    while i < args.len() {
+        match args[i].as_str() {
+            "--derived" => derived_only = true,
+            other => {
+                if other.starts_with("--") {
+                    return fail(&format!("opsi tidak dikenal untuk datalog: {}", other), 2);
+                }
+                if file.is_some() {
+                    return fail("datalog butuh tepat satu berkas", 2);
+                }
+                file = Some(other.to_string());
+            }
+        }
+        i += 1;
+    }
+    let file = match file {
+        Some(f) => f,
+        None => return fail("datalog butuh satu berkas program", 2),
+    };
+    let text = match std::fs::read_to_string(&file) {
+        Ok(t) => t,
+        Err(e) => return fail(&format!("gagal membaca {}: {}", file, e), 1),
+    };
+    let program = match parse_program(&text) {
+        Ok(p) => p,
+        Err(e) => {
+            eprintln!("DATALOG_INVALID: {}", e);
+            return ExitCode::from(2);
+        }
+    };
+    let evaluated = match evaluate(&program) {
+        Ok(ev) => ev,
+        Err(e) => {
+            eprintln!("DATALOG_INVALID: {}", e);
+            return ExitCode::from(2);
+        }
+    };
+    let text_out = evaluated.to_text(derived_only);
+    if !text_out.is_empty() {
+        print!("{}", text_out);
+    }
+    println!("{}", evaluated.summary_line());
+    ExitCode::SUCCESS
+}
+
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.is_empty() {
@@ -401,6 +452,7 @@ fn main() -> ExitCode {
         "verify-trace" => cmd_verify_trace(&args[1..]),
         "kg" => cmd_kg(&args[1..]),
         "tlr" => cmd_tlr(&args[1..]),
+        "datalog" => cmd_datalog(&args[1..]),
         other => fail(&format!("perintah tidak dikenal: {} (pakai --help)", other), 2),
     }
 }

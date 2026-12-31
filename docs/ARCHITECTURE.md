@@ -1,4 +1,4 @@
-# Arsitektur CSTLR-CPM (Sprint 0)
+# Arsitektur CSTLR-CPM (Sprint 0–1)
 
 CSTLR-CPM adalah lapisan deterministik nol-LLM untuk klaster red-bean. Sprint 0 membangun fondasi yang dapat diverifikasi ulang: bukti langkah (proof trace), penyimpanan fakta (knowledge graph), dan validasi sinyal tren (TLR). Tidak ada perubahan pada arsitektur `red-bean-1` atau `red-bean-3`.
 
@@ -8,7 +8,8 @@ CSTLR-CPM adalah lapisan deterministik nol-LLM untuk klaster red-bean. Sprint 0 
 |---|---|---|
 | `cstlr-core` | SHA-256, proof-trace hash chain, KG SQLite (FFI) | std + `libsqlite3` sistem |
 | `cstlr-tlr` | Kleinberg burst, z-score lintas sumber, Shannon entropy + TTR anti-slop, pipeline `analyze` | `cstlr-core` |
-| `cstlr` | CLI tunggal | `cstlr-core`, `cstlr-tlr` |
+| `cstlr-datalog` | Datalog semi-naive + negasi terstratifikasi (std-only, deterministik) | std |
+| `cstlr` | CLI tunggal | `cstlr-core`, `cstlr-tlr`, `cstlr-datalog` |
 
 ## 1. SHA-256 (`cstlr-core::sha256`)
 
@@ -133,3 +134,14 @@ Kode keluar: 0 sukses, 1 galat runtime/verifikasi, 2 galat pemakaian. Galat runt
 
 - Sprint 0 (selesai): fondasi core, TLR, CLI, tes deterministik, LTC gate + CI.
 - Sprint berikutnya: sintesis konten berbasis template + proof trace, integrasi KG ke TLR (fakta sebagai evidence), rilis biner Linux/Windows, dan perluasan fixture.
+
+## 4. Datalog (`cstlr-datalog`)
+
+Evaluator Datalog deterministik std-only untuk aturan turunan di atas fakta KG.
+
+- **Sintaks**: fakta `p(a, b).` dan aturan `head(X, Y) :- body1(X, Z), body2(Z, Y), not body3(X).`; komentar `%` atau `#` sampai akhir baris; predikat huruf kecil, variabel huruf besar (`X`, `_` wildcard anonim), konstanta huruf kecil/angka (termasuk bilangan bulat negatif). Arity predikat harus konsisten; fakta tidak boleh memuat variabel.
+- **Keamanan (range restriction)**: setiap variabel di head dan di literal negasi harus terikat oleh minimal satu literal positif di body; `_` tidak boleh di head.
+- **Stratifikasi**: graf dependensi predikat (edge head → predikat body, bobot 1 untuk `not`) di-relaksasi hingga tetap; bila ada siklus negasi (program tidak terstratifikasi) evaluasi ditolak dengan `DATALOG_INVALID: program tidak terstratifikasi: siklus negasi pada predikat ...` (exit 2).
+- **Semi-naive**: setiap strata dievaluasi berurutan; putaran awal mengevaluasi semua aturan strata terhadap relasi yang ada, lalu iterasi memakai delta fakta baru per predikat strata (varian join dengan satu literal delta) sampai delta kosong. Negasi diperiksa terhadap strata lebih rendah yang sudah final. Relasi dan keluaran diurutkan (`BTreeMap`/`BTreeSet`) sehingga byte-identik lintas-run.
+- **Keluaran CLI**: `cstlr datalog <program.dl> [--derived]` mencetak fakta `pred(a, b).` terurut lalu baris ringkasan `DATALOG_OK facts=N derived=M strata=K`; `--derived` hanya mencetak fakta turunan baru (bukan fakta EDB).
+- **Fixture**: `fixtures/datalog_sample.dl` (jangkauan graf + `root` + `unreachable` dengan negasi; 26 fakta, 19 turunan, 2 strata) dan `fixtures/datalog_unstratified.dl` (ditolak).

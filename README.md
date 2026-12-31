@@ -2,7 +2,7 @@
 
 Mesin deterministik nol-LLM untuk klaster red-bean: **proof trace** berantai hash SHA-256, **knowledge graph** SQLite, dan **validasi tren** (Kleinberg burst, z-score lintas sumber, Shannon entropy + TTR anti-slop).
 
-Repo ini adalah Sprint 0 dari arsitektur CSTLR-CPM dan bersifat aditif: tidak mengubah arsitektur `red-bean-1` maupun `red-bean-3`.
+Repo ini membangun arsitektur CSTLR-CPM secara bertahap (Sprint 0 fondasi + Sprint 1 Datalog) dan bersifat aditif: tidak mengubah arsitektur `red-bean-1` maupun `red-bean-3`.
 
 ## Prinsip
 
@@ -17,9 +17,10 @@ Repo ini adalah Sprint 0 dari arsitektur CSTLR-CPM dan bersifat aditif: tidak me
 ```
 crates/cstlr-core   SHA-256, proof-trace hash chain, KG SQLite (FFI libsqlite3)
 crates/cstlr-tlr    Kleinberg 2-state burst, z-score lintas sumber, entropy + TTR anti-slop
+crates/cstlr-datalog Datalog semi-naive + negasi terstratifikasi (deterministik)
 crates/cstlr        CLI tunggal `cstlr`
 fixtures/           fixture deterministik untuk acceptance test
-tests/accept.sh     acceptance test CLI (42 cek)
+tests/accept.sh     acceptance test CLI (57 cek)
 scripts/verify.sh   build + unit test + acceptance + determinisme
 scripts/ltc_gate.py pre-commit gate LTC (profile red-bean)
 ltc/                vendored LTC (Zona A/B, standalone acceptance test)
@@ -51,6 +52,7 @@ cstlr kg import <db.sqlite> <fakta.txt>
 cstlr kg query <db.sqlite> [--subject <s>] [--predicate <p>]
 cstlr kg count <db.sqlite>
 cstlr tlr analyze <berkas.tsv> [opsi ambang]
+cstlr datalog <program.dl> [--derived]
 ```
 
 Contoh:
@@ -65,6 +67,9 @@ cstlr kg import /tmp/kg.sqlite fixtures/facts_sample.txt
 cstlr kg query /tmp/kg.sqlite --subject harga_beras
 
 cstlr tlr analyze fixtures/tlr_sample.tsv
+
+cstlr datalog fixtures/datalog_sample.dl
+# DATALOG_OK facts=26 derived=19 strata=2
 ```
 
 Format keluaran dan rumus lengkap ada di [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).

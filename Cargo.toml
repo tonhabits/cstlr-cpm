@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/cstlr-core", "crates/cstlr-tlr", "crates/cstlr"]
+members = ["crates/cstlr-core", "crates/cstlr-tlr", "crates/cstlr-datalog", "crates/cstlr"]
 
 [workspace.package]
 version = "0.1.0"

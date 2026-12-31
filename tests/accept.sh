@@ -143,6 +143,39 @@ RC=$?
 set -e
 check_exit "perintah tidak dikenal exit 2" "2" "$RC"
 
+# 6. Datalog semi-naive + negasi terstratifikasi
+"$BIN" datalog fixtures/datalog_sample.dl > "$TMP/dl1.txt"
+"$BIN" datalog fixtures/datalog_sample.dl > "$TMP/dl2.txt"
+check_eq "datalog deterministik" "$(sha256sum "$TMP/dl1.txt" | cut -d' ' -f1)" "$(sha256sum "$TMP/dl2.txt" | cut -d' ' -f1)"
+check_eq "datalog 26 fakta + ringkasan" "27" "$(wc -l < "$TMP/dl1.txt" | tr -d ' ')"
+check_contains "datalog ringkasan" "DATALOG_OK facts=26 derived=19 strata=2" "$(cat "$TMP/dl1.txt")"
+check_contains "datalog reachable(a, d)" "reachable(a, d)." "$(cat "$TMP/dl1.txt")"
+check_contains "datalog root(b)" "root(b)." "$(cat "$TMP/dl1.txt")"
+check_contains "datalog unreachable(a, a)" "unreachable(a, a)." "$(cat "$TMP/dl1.txt")"
+check_contains "datalog unreachable(d, a)" "unreachable(d, a)." "$(cat "$TMP/dl1.txt")"
+if grep -qF "unreachable(a, d)." "$TMP/dl1.txt"; then bad "datalog reachable tidak boleh unreachable"; else ok "datalog reachable tidak unreachable"; fi
+OUT="$("$BIN" datalog fixtures/datalog_sample.dl --derived)"
+check_contains "datalog --derived memuat turunan" "unreachable(d, d)." "$OUT"
+if printf '%s' "$OUT" | grep -qF "edge(a, b)."; then bad "datalog --derived tanpa fakta EDB"; else ok "datalog --derived tanpa fakta EDB"; fi
+set +e
+OUT="$("$BIN" datalog fixtures/datalog_unstratified.dl 2>&1)"
+RC=$?
+set -e
+check_exit "datalog tolak program tidak terstratifikasi" "2" "$RC"
+check_contains "datalog pesan tidak terstratifikasi" "DATALOG_INVALID: program tidak terstratifikasi" "$OUT"
+printf 'p(a).\nq(X, Y) :- p(X).\n' > "$TMP/unsafe.dl"
+set +e
+OUT="$("$BIN" datalog "$TMP/unsafe.dl" 2>&1)"
+RC=$?
+set -e
+check_exit "datalog tolak variabel head tidak terikat" "2" "$RC"
+check_contains "datalog pesan variabel tidak terikat" "tidak terikat" "$OUT"
+set +e
+"$BIN" datalog "$TMP/tidak-ada.dl" >/dev/null 2>&1
+RC=$?
+set -e
+check_exit "datalog berkas hilang exit 1" "1" "$RC"
+
 echo "RINGKASAN: $PASS lulus, $FAIL gagal"
 if [ "$FAIL" -ne 0 ]; then
   exit 1

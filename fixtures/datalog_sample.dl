@@ -1,0 +1,12 @@
+% Contoh Datalog CSTLR-CPM: jangkauan graf + negasi terstratifikasi.
+edge(a, b).
+edge(b, c).
+edge(c, d).
+node(a).
+node(b).
+node(c).
+node(d).
+reachable(X, Y) :- edge(X, Y).
+reachable(X, Z) :- reachable(X, Y), edge(Y, Z).
+root(X) :- reachable(a, X).
+unreachable(X, Y) :- node(X), node(Y), not reachable(X, Y).

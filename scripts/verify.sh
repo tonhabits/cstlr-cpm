@@ -24,7 +24,10 @@ cmp "$TMP/trace_a.jsonl" "$TMP/trace_b.jsonl"
 ./target/release/cstlr tlr analyze fixtures/tlr_sample.tsv > "$TMP/tlr_a.jsonl"
 ./target/release/cstlr tlr analyze fixtures/tlr_sample.tsv > "$TMP/tlr_b.jsonl"
 cmp "$TMP/tlr_a.jsonl" "$TMP/tlr_b.jsonl"
-echo "DETERMINISME_OK trace=$(sha256sum "$TMP/trace_a.jsonl" | cut -d' ' -f1) tlr=$(sha256sum "$TMP/tlr_a.jsonl" | cut -d' ' -f1)"
+./target/release/cstlr datalog fixtures/datalog_sample.dl > "$TMP/datalog_a.txt"
+./target/release/cstlr datalog fixtures/datalog_sample.dl > "$TMP/datalog_b.txt"
+cmp "$TMP/datalog_a.txt" "$TMP/datalog_b.txt"
+echo "DETERMINISME_OK trace=$(sha256sum "$TMP/trace_a.jsonl" | cut -d' ' -f1) tlr=$(sha256sum "$TMP/tlr_a.jsonl" | cut -d' ' -f1) datalog=$(sha256sum "$TMP/datalog_a.txt" | cut -d' ' -f1)"
 
 echo "-- LTC gate CLI tersedia"
 python3 scripts/ltc_gate.py --help >/dev/null

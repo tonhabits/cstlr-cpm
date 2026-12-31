@@ -7,11 +7,16 @@ name = "cstlr"
 version = "0.1.0"
 dependencies = [
  "cstlr-core",
+ "cstlr-datalog",
  "cstlr-tlr",
 ]
 
 [[package]]
 name = "cstlr-core"
+version = "0.1.0"
+
+[[package]]
+name = "cstlr-datalog"
 version = "0.1.0"
 
 [[package]]

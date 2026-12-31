@@ -12,3 +12,4 @@ path = "src/main.rs"
 [dependencies]
 cstlr-core = { path = "../cstlr-core" }
 cstlr-tlr = { path = "../cstlr-tlr" }
+cstlr-datalog = { path = "../cstlr-datalog" }
