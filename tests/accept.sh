@@ -551,6 +551,45 @@ RC=$?
 set -e
 check_exit "ground tanpa cfg exit 2" "2" "$RC"
 
+# 16. Sintesis frame prosedural (av frame, value-noise PGM)
+OUT="$("$BIN" av frame fixtures/grammar_campaign.cfg --start CAPTION --seed 7 --out "$TMP/frame.pgm")"
+check_contains "frame summary" "AV_FRAME width=64 height=64 pixels=4096 cell=8 seed=7 noise_seed=13651448669608277975 text_sha256=bd73b03c8d7af7d09e299f833e6537921ecf7a140e9d7fac94424c37da57fdce pgm_sha256=0d2ca968194444e66f98c801a2fb4ae82b776aa6392737c32135f02e7c76f64a" "$OUT"
+check_contains "frame written" "AV_WRITTEN path=$TMP/frame.pgm bytes=4109" "$OUT"
+check_eq "frame ukuran berkas" "4109" "$(wc -c < "$TMP/frame.pgm" | tr -d ' ')"
+check_eq "frame header PGM" "P5
+64 64
+255" "$(head -c 12 "$TMP/frame.pgm")"
+check_eq "frame sha256 berkas" "0d2ca968194444e66f98c801a2fb4ae82b776aa6392737c32135f02e7c76f64a" "$(sha256sum "$TMP/frame.pgm" | cut -d' ' -f1)"
+OUT="$("$BIN" av frame fixtures/grammar_campaign.cfg --start CAPTION --seed 7 --out "$TMP/frame2.pgm")"
+cmp "$TMP/frame.pgm" "$TMP/frame2.pgm"
+ok "frame determinisme lintas-run"
+OUT="$("$BIN" av frame fixtures/grammar_campaign.cfg --start CAPTION --seed 7 --width 32 --height 16 --cell 4)"
+check_contains "frame 32x16" "AV_FRAME width=32 height=16 pixels=512 cell=4 seed=7 noise_seed=13651448669608277975" "$OUT"
+check_contains "frame 32x16 sha" "pgm_sha256=e16ab718a6c51a5012a280b062c101eef942e529a41f9b1fb2c2d903b1388946" "$OUT"
+OUT="$("$BIN" av frame fixtures/grammar_campaign.cfg --start CAPTION --seed 8 --width 32 --height 16 --cell 4)"
+if grep -qF "pgm_sha256=e16ab718a6c51a5012a280b062c101eef942e529a41f9b1fb2c2d903b1388946" <<<"$OUT"; then bad "frame seed beda mengubah pgm"; else ok "frame seed beda mengubah pgm"; fi
+set +e
+OUT="$("$BIN" av frame fixtures/grammar_campaign.cfg --start CAPTION --seed 7 --width 0 2>&1)"
+RC=$?
+set -e
+check_exit "frame width 0 exit 2" "2" "$RC"
+set +e
+OUT="$("$BIN" av frame fixtures/grammar_campaign.cfg --start CAPTION --seed 7 --cell 0 2>&1)"
+RC=$?
+set -e
+check_exit "frame cell 0 exit 2" "2" "$RC"
+set +e
+OUT="$("$BIN" av frame "$TMP/undef.cfg" 2>&1)"
+RC=$?
+set -e
+check_exit "frame cfg invalid exit 2" "2" "$RC"
+check_contains "frame cfg invalid pesan" "CFG_INVALID:" "$OUT"
+set +e
+OUT="$("$BIN" av frame "$TMP/tidak-ada.cfg" 2>&1)"
+RC=$?
+set -e
+check_exit "frame berkas hilang exit 1" "1" "$RC"
+
 echo "RINGKASAN: $PASS lulus, $FAIL gagal"
 if [ "$FAIL" -ne 0 ]; then
   exit 1

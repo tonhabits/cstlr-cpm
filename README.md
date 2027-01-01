@@ -22,7 +22,7 @@ crates/cstlr-cs     CSP domain-hingga: branch-and-bound + minimal unsat core (de
 crates/cstlr-cpm    CFG engine deterministik ber-seed + pohon turunan (bukti) + provenance KG + sintesis AV prosedural
 crates/cstlr        CLI tunggal `cstlr`
 fixtures/           fixture deterministik (fakta, grounding, TLR, Datalog, JSONL rb1/rb3, CSP, CFG)
-tests/accept.sh     acceptance test CLI (207 cek)
+tests/accept.sh     acceptance test CLI (221 cek)
 scripts/verify.sh   build + unit test + acceptance + benchmark + determinisme
 scripts/benchmark_cstlr.sh benchmark deterministik 10 tugas (lihat docs/BENCHMARK_V1.md)
 scripts/ltc_gate.py pre-commit gate LTC (profile red-bean)
@@ -64,6 +64,7 @@ cstlr cfg derive <berkas.cfg> [--start <SYM>] [--seed <n>] [--max-depth <n>] [--
 cstlr cfg derive-kg <db.sqlite> <berkas.cfg> --source <s> --time <t> [opsi derive]
 cstlr cfg derive-grounded <db.sqlite> <berkas.cfg> [--start <SYM>] [--seed <n>] [opsi derive]
 cstlr av synth <berkas.cfg> [--start <SYM>] [--seed <n>] [--out <berkas.wav>] [--sample-rate <n>] [--token-ms <n>]
+cstlr av frame <berkas.cfg> [--start <SYM>] [--seed <n>] [--out <berkas.pgm>] [--width <n>] [--height <n>] [--cell <n>]
 cstlr tlr kg-load <berkas.tsv> <db.sqlite> --source <s> --time <t>
 cstlr tlr analyze-kg <db.sqlite> [opsi ambang]
 cstlr serve <db.sqlite> [--bind <addr:port>] [--max-requests <n>]
@@ -103,6 +104,9 @@ cstlr cfg derive-kg /tmp/cfg.sqlite fixtures/grammar_campaign.cfg --start CAPTIO
 
 cstlr av synth fixtures/grammar_campaign.cfg --start CAPTION --seed 7 --out /tmp/caption.wav
 # AV_SYNTH tokens=4 samples=6400 rate=8000 token_ms=200 duration_ms=800 wav_sha256=...
+
+cstlr av frame fixtures/grammar_campaign.cfg --start CAPTION --seed 7 --out /tmp/caption.pgm
+# AV_FRAME width=64 height=64 pixels=4096 cell=8 ... pgm_sha256=...
 
 cstlr tlr kg-load fixtures/tlr_sample.tsv /tmp/tlrkg.sqlite --source cstlr --time 2027-01-01
 # TLR_KG_LOAD facts=45 added=45 existed=0

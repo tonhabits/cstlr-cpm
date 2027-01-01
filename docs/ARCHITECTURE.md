@@ -132,6 +132,7 @@ Penolakan mencantumkan alasan deterministik (`terlalu pendek`, `ttr rendah`, `en
 | `cfg derive-kg <db.sqlite> <berkas.cfg> --source <s> --time <t> [opsi derive]` | baris `cfg derive` (+ pohon bila `--tree`) + `CFG_KG facts=N added=X existed=Y` |
 | `cfg derive-grounded <db.sqlite> <berkas.cfg> [--start <SYM>] [--seed <n>] [--max-depth <n>] [--max-steps <n>] [--tree]` | baris `cfg derive` (+ pohon bila `--tree`) + `CFG_GROUNDED facts=F terminals=T alternatives=A` |
 | `av synth <berkas.cfg> [--start <SYM>] [--seed <n>] [--out <berkas.wav>] [--sample-rate <n>] [--token-ms <n>] [--max-depth <n>] [--max-steps <n>]` | `AV_TEXT <teks>` + `AV_SYNTH tokens=N samples=S rate=R token_ms=M duration_ms=D wav_sha256=<hash>` (+ `AV_WRITTEN path=<f> bytes=B`) |
+| `av frame <berkas.cfg> [--start <SYM>] [--seed <n>] [--out <berkas.pgm>] [--width <n>] [--height <n>] [--cell <n>] [--max-depth <n>] [--max-steps <n>]` | `AV_FRAME width=W height=H pixels=P cell=C seed=S noise_seed=N text_sha256=<hash> pgm_sha256=<hash>` (+ `AV_WRITTEN path=<f> bytes=B`) |
 | `tlr kg-load <berkas.tsv> <db.sqlite> --source <s> --time <t>` | `TLR_KG_LOAD facts=N added=X existed=Y` |
 | `tlr analyze-kg <db.sqlite> [opsi ambang]` | JSON kanonik `TrendResult` per keyword (identik dengan `tlr analyze <berkas.tsv>`) |
 | `serve <db.sqlite> [--bind <addr:port>] [--max-requests <n>]` | `SERVE_LISTEN addr=<ip:port> db=<path>`, log `SERVE_REQ <status> <request line>`, `SERVE_DONE requests=N`; endpoint `GET /health`, `/kg/count`, `/kg/query?subject=&predicate=`, `/tlr/analyze` |
@@ -150,7 +151,7 @@ Kode keluar: 0 sukses, 1 galat runtime/verifikasi, 2 galat pemakaian. Galat runt
 - Sprint 1 (selesai, v0.2.0): Datalog semi-naive + negasi terstratifikasi, aturan TLR → KG, jembatan JSONL red-bean-1/red-bean-3, 43 unit test + 92 cek acceptance, rilis biner Linux/Windows.
 - Sprint 2 (selesai, v0.3.0): CSP solver deterministik (`cstlr-cs`) + CPM CFG engine deterministik ber-seed (`cstlr-cpm`) + integrasi KG→CFG provenance (`cfg derive-kg`) + sintesis AV prosedural (`av synth`) + integrasi KG→TLR (`tlr kg-load`/`analyze-kg`), 63 unit test + 175 cek acceptance, rilis biner Linux/Windows.
 - Sprint 3 (selesai, v0.4.0): HTTP lokal `cstlr serve` (`/health`, `/kg/count`, `/kg/query`, `/tlr/analyze`) + benchmark deterministik `scripts/benchmark_cstlr.sh` (10 tugas / 12 assertion) + `fixtures/csp_bench.csp`, 66 unit test + 194 cek acceptance, rilis biner Linux/Windows.
-- Sprint 4 (berjalan, v0.5.0): CFG ber-grounding KG (`cfg derive-grounded`, selesai); grafis prosedural & perluasan menyusul.
+- Sprint 4 (berjalan, v0.5.0): CFG ber-grounding KG (`cfg derive-grounded`, selesai) + grafis prosedural (`av frame`, selesai); perluasan menyusul.
 
 ## 8. Datalog (`cstlr-datalog`)
 
@@ -225,6 +226,7 @@ Sintesis audio-visual prosedural deterministik std-only tanpa model generatif; a
 - **WAV**: header RIFF/WAVE PCM 44 byte standar + data; ringkasan `AV_SYNTH tokens=N samples=S rate=R token_ms=M duration_ms=D wav_sha256=<sha256 WAV>` mengikat keluaran ke hash.
 - **Keluaran CLI**: `cstlr av synth <berkas.cfg> [--start <SYM>] [--seed <n>] [--out <berkas.wav>] [--sample-rate <n>] [--token-ms <n>] [--max-depth <n>] [--max-steps <n>]`; tanpa `--out` hanya ringkasan yang dicetak (tidak menulis berkas); `rate` 1..192000 dan `token-ms` 1..60000 (minimal 8 sampel/token); exit 0 sukses, exit 2 `CFG_INVALID`/opsi invalid, exit 1 berkas hilang.
 - **Fixture**: `fixtures/grammar_campaign.cfg` CAPTION seed 7 → `kesehatan naik baca selengkapnya`, 4 token, 6400 sampel, 800 ms, WAV 12844 byte, `wav_sha256=63bf740849e72637ea01455ed3f1ed03091e730e18f2f5ba7c5c863f77b7b24c`; HEADLINE seed 1 → 2 token, 3200 sampel, 400 ms.
+- **Grafis prosedural (`render_frame` + CLI `av frame`)**: value-noise integer dua oktave (lattice `mix64((gx<<32)^gy ^ seed) % 256`, interpolasi bilinear integer) dengan `noise_seed = u64(16 hex pertama text_sha256) XOR seed`; keluaran PGM biner `P5\n<W> <H>\n255\n` + piksel abu-abu `(3 * coarse + fine) / 4` (coarse cell `2*cell`, fine cell `cell`). Default 64×64, cell 8 → 4109 byte, `pgm_sha256=0d2ca968194444e66f98c801a2fb4ae82b776aa6392737c32135f02e7c76f64a` (CAPTION seed 7); 32×16 cell 4 → 512 piksel, `pgm_sha256=e16ab718a6c51a5012a280b062c101eef942e529a41f9b1fb2c2d903b1388946`. Dimensi 1..1024, cell 1..256; tanpa `--out` hanya ringkasan; exit 2 untuk opsi/dimensi invalid atau `CFG_INVALID`, exit 1 berkas hilang.
 
 ## 14. Integrasi KG → TLR (`cstlr-tlr::kg_io` + CLI `tlr kg-load` / `tlr analyze-kg`)
 

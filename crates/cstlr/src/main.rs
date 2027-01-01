@@ -2,7 +2,7 @@ use cstlr_core::jsonl::{fact_to_jsonl, parse_fact_jsonl_line, rb1_jsonl_to_fact,
 use cstlr_core::kg::{parse_fact_line, Fact, Kg};
 use cstlr_core::sha256::{sha256_file, sha256_hex};
 use cstlr_core::trace::Trace;
-use cstlr_cpm::av::{synthesize, DEFAULT_RATE, DEFAULT_TOKEN_MS};
+use cstlr_cpm::av::{render_frame, synthesize, DEFAULT_RATE, DEFAULT_TOKEN_MS};
 use cstlr_cpm::{derive, derive_grounded, kg_terminals, parse_cfg, provenance_facts, render_tree, start_symbol};
 use cstlr_cs::{parse_csp, solve, Status};
 use cstlr_datalog::{evaluate, parse_program};
@@ -41,6 +41,7 @@ Pemakaian:\n\
   cstlr cfg derive-kg <db.sqlite> <berkas.cfg> --source <s> --time <t> [--start <SYM>] [--seed <n>] [--max-depth <n>] [--max-steps <n>] [--tree]\n\
   cstlr cfg derive-grounded <db.sqlite> <berkas.cfg> [--start <SYM>] [--seed <n>] [--max-depth <n>] [--max-steps <n>] [--tree]\n\
   cstlr av synth <berkas.cfg> [--start <SYM>] [--seed <n>] [--out <berkas.wav>] [--sample-rate <n>] [--token-ms <n>] [--max-depth <n>] [--max-steps <n>]\n\
+  cstlr av frame <berkas.cfg> [--start <SYM>] [--seed <n>] [--out <berkas.pgm>] [--width <n>] [--height <n>] [--cell <n>] [--max-depth <n>] [--max-steps <n>]\n\
 \n\
 Keluaran deterministik; tanpa dependensi crate eksternal; KG memakai libsqlite3 sistem via FFI.",
         VERSION
@@ -1270,6 +1271,129 @@ fn cmd_av(args: &[String]) -> ExitCode {
             );
             if let Some(path) = &out {
                 println!("AV_WRITTEN path={} bytes={}", path, wav.len());
+            }
+            ExitCode::SUCCESS
+        }
+        "frame" => {
+            let mut file: Option<String> = None;
+            let mut start: Option<String> = None;
+            let mut seed: u64 = 0;
+            let mut max_depth: usize = 32;
+            let mut max_steps: usize = 1000;
+            let mut out: Option<String> = None;
+            let mut width: u32 = 64;
+            let mut height: u32 = 64;
+            let mut cell: u32 = 8;
+            let mut i = 1;
+            while i < args.len() {
+                match args[i].as_str() {
+                    "--start" => match need_arg(args, &mut i, "--start") {
+                        Ok(v) => start = Some(v),
+                        Err(e) => return fail(&e, 2),
+                    },
+                    "--seed" => match need_arg(args, &mut i, "--seed") {
+                        Ok(v) => match v.parse::<u64>() {
+                            Ok(n) => seed = n,
+                            Err(_) => return fail(&format!("seed tidak valid: {:?}", v), 2),
+                        },
+                        Err(e) => return fail(&e, 2),
+                    },
+                    "--max-depth" => match need_arg(args, &mut i, "--max-depth") {
+                        Ok(v) => match parse_usize_arg(&v, "--max-depth") {
+                            Ok(n) if n > 0 => max_depth = n,
+                            _ => return fail(&format!("max-depth tidak valid: {:?}", v), 2),
+                        },
+                        Err(e) => return fail(&e, 2),
+                    },
+                    "--max-steps" => match need_arg(args, &mut i, "--max-steps") {
+                        Ok(v) => match parse_usize_arg(&v, "--max-steps") {
+                            Ok(n) if n > 0 => max_steps = n,
+                            _ => return fail(&format!("max-steps tidak valid: {:?}", v), 2),
+                        },
+                        Err(e) => return fail(&e, 2),
+                    },
+                    "--out" => match need_arg(args, &mut i, "--out") {
+                        Ok(v) => out = Some(v),
+                        Err(e) => return fail(&e, 2),
+                    },
+                    "--width" => match need_arg(args, &mut i, "--width") {
+                        Ok(v) => match v.parse::<u32>() {
+                            Ok(n) if n > 0 => width = n,
+                            _ => return fail(&format!("width tidak valid: {:?}", v), 2),
+                        },
+                        Err(e) => return fail(&e, 2),
+                    },
+                    "--height" => match need_arg(args, &mut i, "--height") {
+                        Ok(v) => match v.parse::<u32>() {
+                            Ok(n) if n > 0 => height = n,
+                            _ => return fail(&format!("height tidak valid: {:?}", v), 2),
+                        },
+                        Err(e) => return fail(&e, 2),
+                    },
+                    "--cell" => match need_arg(args, &mut i, "--cell") {
+                        Ok(v) => match v.parse::<u32>() {
+                            Ok(n) if n > 0 => cell = n,
+                            _ => return fail(&format!("cell tidak valid: {:?}", v), 2),
+                        },
+                        Err(e) => return fail(&e, 2),
+                    },
+                    other => {
+                        if other.starts_with("--") {
+                            return fail(&format!("opsi tidak dikenal untuk av frame: {}", other), 2);
+                        }
+                        if file.is_none() {
+                            file = Some(other.to_string());
+                        } else {
+                            return fail("av frame butuh satu <berkas.cfg>", 2);
+                        }
+                    }
+                }
+                i += 1;
+            }
+            let file = match file {
+                Some(f) => f,
+                None => return fail("av frame butuh <berkas.cfg>", 2),
+            };
+            let text = match std::fs::read_to_string(&file) {
+                Ok(t) => t,
+                Err(e) => return fail(&format!("gagal membaca {}: {}", file, e), 1),
+            };
+            let grammar = match parse_cfg(&text) {
+                Ok(g) => g,
+                Err(e) => {
+                    eprintln!("CFG_INVALID: {}", e);
+                    return ExitCode::from(2);
+                }
+            };
+            let start_sym = match start_symbol(&grammar, start.as_deref()) {
+                Ok(s) => s,
+                Err(e) => {
+                    eprintln!("CFG_INVALID: {}", e);
+                    return ExitCode::from(2);
+                }
+            };
+            let d = match derive(&grammar, &start_sym, seed, max_depth, max_steps) {
+                Ok(d) => d,
+                Err(e) => {
+                    eprintln!("CFG_INVALID: {}", e);
+                    return ExitCode::from(2);
+                }
+            };
+            let (pgm, sum) = match render_frame(&d, seed, width, height, cell) {
+                Ok(v) => v,
+                Err(e) => return fail(&e, 2),
+            };
+            if let Some(path) = &out {
+                if let Err(e) = std::fs::write(path, &pgm) {
+                    return fail(&format!("gagal menulis {}: {}", path, e), 1);
+                }
+            }
+            println!(
+                "AV_FRAME width={} height={} pixels={} cell={} seed={} noise_seed={} text_sha256={} pgm_sha256={}",
+                sum.width, sum.height, sum.pixels, sum.cell, seed, sum.noise_seed, d.text_sha256, sum.pgm_sha256
+            );
+            if let Some(path) = &out {
+                println!("AV_WRITTEN path={} bytes={}", path, pgm.len());
             }
             ExitCode::SUCCESS
         }

@@ -3,11 +3,12 @@
 Semua perubahan penting proyek ini dicatat di berkas ini.
 Format mengikuti Keep a Changelog; versi mengikuti Semantic Versioning.
 
-## [Unreleased] — Sprint 4: CFG ber-grounding KG (`cfg derive-grounded`)
+## [Unreleased] — Sprint 4: CFG ber-grounding KG (`cfg derive-grounded`) + grafis prosedural (`av frame`)
 
 ### Added
 
 - CFG ber-grounding KG (`cstlr-cpm::kg_terminals`, `grounded_alternatives`, `derive_grounded` + CLI `cstlr cfg derive-grounded <db.sqlite> <berkas.cfg> [--start <SYM>] [--seed <n>] [--max-depth <n>] [--max-steps <n>] [--tree]`): konten hanya memakai token yang ada di KG (token `subject`/`object` fakta, dipisah karakter non-alfanumerik); alternatif dipruning ke fixed point dan derivasi memilih di antara alternatif sah dengan `SplitMix64(seed) % jumlah_alternatif_sah` (indeks alternatif asli tetap di pohon bukti) → baris `cfg derive` + `CFG_GROUNDED facts=F terminals=T alternatives=A`; start tanpa turunan ber-grounding → `CFG_GROUNDED_INVALID: ...` (exit 2). Fixture `fixtures/grounding_facts.txt` (13 fakta kata → 14 alternatif, keluaran identik `cfg derive`); KG terbatas (`beras`, `naik`) → HEADLINE `beras naik` (3 alternatif), CAPTION exit 2. 3 unit test `cstlr-cpm` baru (total 69) + 13 cek acceptance baru (total 207 cek) + determinisme `cfg derive-grounded` di `scripts/verify.sh`; docs ARCHITECTURE §5/§7/§12, README.
+- Grafis prosedural (`cstlr-cpm::av::render_frame` + CLI `av frame <berkas.cfg> [--start <SYM>] [--seed <n>] [--out <berkas.pgm>] [--width <n>] [--height <n>] [--cell <n>] [--max-depth <n>] [--max-steps <n>]`): value-noise integer dua oktave (lattice `mix64`, bilinear integer, `noise_seed = u64(16 hex pertama text_sha256) XOR seed`), keluaran PGM biner `P5`; ringkasan `AV_FRAME width=W height=H pixels=P cell=C seed=S noise_seed=N text_sha256=<hash> pgm_sha256=<hash>` + `AV_WRITTEN path=<f> bytes=B` bila `--out`. CAPTION seed 7 default 64×64 cell 8 → 4109 byte `pgm_sha256=0d2ca968…f64a`; 32×16 cell 4 → `pgm_sha256=e16ab718…8946`. 3 unit test `cstlr-cpm` baru (total 72) + 14 cek acceptance baru (total 221 cek); docs ARCHITECTURE §5/§7/§13, README.
 
 ## [0.4.0] - 2027-01-01 — Sprint 3: HTTP lokal (`cstlr serve`) + benchmark deterministik
 
