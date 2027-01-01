@@ -86,6 +86,9 @@ expect "jsonl_import_50" "JSONL_IMPORT facts=50 added=50 existed=0" "$OUT"
 OUT="$("$BIN" jsonl import "$TMP/roundtrip.sqlite" "$TMP/a.jsonl")"
 expect "jsonl_import_idempoten" "JSONL_IMPORT facts=50 added=0 existed=50" "$OUT"
 
+OUT="$("$BIN" kg verify "$TMP/roundtrip.sqlite")"
+expect "kg_verify_roundtrip" "KG_VERIFY_OK facts=50" "$OUT"
+
 echo "REALDATA2_RINGKASAN: $PASS lulus, $FAIL gagal"
 if [ "$FAIL" -ne 0 ]; then
   exit 1

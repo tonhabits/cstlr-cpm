@@ -642,8 +642,16 @@ OUT2="$(bash scripts/benchmark_realdata_internet.sh "$BIN" 2>&1)"
 RC2=$?
 set -e
 check_exit "benchmark realdata2 exit 0" "0" "$RC2"
-check_contains "benchmark realdata2 ringkasan" "REALDATA2_RINGKASAN: 11 lulus, 0 gagal" "$OUT2"
+check_contains "benchmark realdata2 ringkasan" "REALDATA2_RINGKASAN: 12 lulus, 0 gagal" "$OUT2"
 check_contains "benchmark realdata2 ok" "REALDATA2_OK facts=50" "$OUT2"
+check_contains "benchmark realdata2 kg verify roundtrip" "BENCH_REALDATA2 kg_verify_roundtrip OK" "$OUT2"
+set +e
+OUT1="$(bash scripts/benchmark_realdata.sh "$BIN" 2>&1)"
+RC1=$?
+set -e
+check_exit "benchmark realdata1 exit 0" "0" "$RC1"
+check_contains "benchmark realdata1 ringkasan" "REALDATA_RINGKASAN: 12 lulus, 0 gagal" "$OUT1"
+check_contains "benchmark realdata1 kg verify roundtrip" "BENCH_REALDATA kg_verify_roundtrip OK" "$OUT1"
 
 echo "RINGKASAN: $PASS lulus, $FAIL gagal"
 if [ "$FAIL" -ne 0 ]; then

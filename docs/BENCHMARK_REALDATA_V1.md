@@ -28,8 +28,9 @@ Benchmark ini menguji jalur data nyata CSTLR-CPM: ingest 50 baris ke KG SQLite b
 | 9 | Sidik ekspor | `sha256sum a.jsonl` | `643f706b3b5080fe38a7712092c6c1fe48b95392b8c22ee58255e26a65b424a3` |
 | 10 | Impor round-trip | `cstlr jsonl import roundtrip.sqlite a.jsonl` | `JSONL_IMPORT facts=50 added=50 existed=0` |
 | 11 | Impor ulang idempoten | idem | `JSONL_IMPORT facts=50 added=0 existed=50` |
+| 12 | Integritas hasil round-trip | `cstlr kg verify roundtrip.sqlite` | `KG_VERIFY_OK facts=50` |
 
-Keluaran akhir: `REALDATA_RINGKASAN: 11 lulus, 0 gagal` dan `REALDATA_OK facts=50`.
+Keluaran akhir: `REALDATA_RINGKASAN: 12 lulus, 0 gagal` dan `REALDATA_OK facts=50`.
 
 ## Interpretasi
 
