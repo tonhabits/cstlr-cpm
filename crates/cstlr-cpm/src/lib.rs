@@ -1,3 +1,4 @@
+use cstlr_core::kg::{validate_fact_fields, Fact};
 use cstlr_core::sha256::sha256_hex;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -199,6 +200,52 @@ pub fn nonterminals(grammar: &Grammar) -> BTreeSet<String> {
     grammar.rules.keys().cloned().collect()
 }
 
+pub const PROVENANCE_PREDICATES: [&str; 6] =
+    ["cpm_text", "cpm_start", "cpm_seed", "cpm_steps", "cpm_leaves", "cpm_node"];
+
+fn collect_nodes(node: &Node, depth: usize, out: &mut Vec<(String, usize, usize)>) {
+    if let Node::NonTerminal { symbol, alt, children } = node {
+        out.push((symbol.clone(), *alt, depth));
+        for c in children {
+            collect_nodes(c, depth + 1, out);
+        }
+    }
+}
+
+pub fn provenance_facts(
+    derivation: &Derivation,
+    start: &str,
+    seed: u64,
+    source: &str,
+    time: &str,
+) -> Result<Vec<Fact>, String> {
+    if source.trim().is_empty() {
+        return Err("source kosong".to_string());
+    }
+    if time.trim().is_empty() {
+        return Err("time kosong".to_string());
+    }
+    let subject = derivation.text_sha256.clone();
+    let mut pairs: Vec<(&str, String)> = vec![
+        ("cpm_text", derivation.text.clone()),
+        ("cpm_start", start.to_string()),
+        ("cpm_seed", seed.to_string()),
+        ("cpm_steps", derivation.steps.to_string()),
+        ("cpm_leaves", derivation.leaves.to_string()),
+    ];
+    let mut nodes = Vec::new();
+    collect_nodes(&derivation.tree, 0, &mut nodes);
+    for (idx, (symbol, alt, depth)) in nodes.iter().enumerate() {
+        pairs.push(("cpm_node", format!("{}:{}:alt{}:d{}", idx + 1, symbol, alt + 1, depth)));
+    }
+    let mut facts = Vec::with_capacity(pairs.len());
+    for (predicate, object) in pairs {
+        validate_fact_fields(&subject, predicate, &object, source, time)?;
+        facts.push(Fact::new(&subject, predicate, &object, source, time));
+    }
+    Ok(facts)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -262,6 +309,43 @@ CTA -> baca selengkapnya | simak videonya
         let g2 = parse_cfg("A -> B\nB -> A\n").expect("parse");
         let err2 = derive(&g2, "A", 0, 8, 1000).unwrap_err();
         assert!(err2.contains("kedalaman") || err2.contains("langkah"), "{}", err2);
+    }
+
+    #[test]
+    fn provenance_facts_deterministic_and_complete() {
+        let g = parse_cfg(GRAMMAR).expect("parse");
+        let d = derive(&g, "HEADLINE", 1, 32, 1000).expect("derive");
+        let a = provenance_facts(&d, "HEADLINE", 1, "cstlr-test", "2027-01-01T00:00:00Z").expect("facts");
+        let b = provenance_facts(&d, "HEADLINE", 1, "cstlr-test", "2027-01-01T00:00:00Z").expect("facts");
+        assert_eq!(a, b);
+        assert_eq!(a.len(), 5 + d.steps);
+        assert!(a.iter().all(|f| f.subject == d.text_sha256));
+        assert!(a.iter().any(|f| f.predicate == "cpm_text" && f.object == d.text));
+        assert!(a.iter().any(|f| f.predicate == "cpm_node" && f.object.starts_with("1:HEADLINE:alt")));
+        assert_eq!(a.iter().filter(|f| f.predicate == "cpm_node").count(), d.steps);
+        for f in &a {
+            assert_eq!(f.evidence_hash, cstlr_core::fact_evidence_hash(&f.subject, &f.predicate, &f.object, "cstlr-test", "2027-01-01T00:00:00Z"));
+        }
+    }
+
+    #[test]
+    fn provenance_rejects_empty_source_time() {
+        let g = parse_cfg(GRAMMAR).expect("parse");
+        let d = derive(&g, "HEADLINE", 1, 32, 1000).expect("derive");
+        assert!(provenance_facts(&d, "HEADLINE", 1, " ", "t").is_err());
+        assert!(provenance_facts(&d, "HEADLINE", 1, "s", "").is_err());
+    }
+
+    #[test]
+    fn provenance_node_objects_follow_dfs() {
+        let g = parse_cfg("A -> b C\nC -> d | e\n").expect("parse");
+        let d = derive(&g, "A", 0, 32, 1000).expect("derive");
+        let facts = provenance_facts(&d, "A", 0, "s", "t").expect("facts");
+        let nodes: Vec<String> = facts.iter().filter(|f| f.predicate == "cpm_node").map(|f| f.object.clone()).collect();
+        assert_eq!(nodes.len(), 2);
+        assert_eq!(nodes[0], "1:A:alt1:d0");
+        assert!(nodes[1].starts_with("2:C:alt"));
+        assert!(nodes[1].ends_with(":d1"));
     }
 
     #[test]

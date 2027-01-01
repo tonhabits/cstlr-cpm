@@ -1,4 +1,4 @@
-# Arsitektur CSTLR-CPM (Sprint 0–1, Sprint 2 CSP + CFG)
+# Arsitektur CSTLR-CPM (Sprint 0–1, Sprint 2 CSP + CFG + provenance KG)
 
 CSTLR-CPM adalah lapisan deterministik nol-LLM untuk klaster red-bean. Sprint 0 membangun fondasi yang dapat diverifikasi ulang: bukti langkah (proof trace), penyimpanan fakta (knowledge graph), dan validasi sinyal tren (TLR). Tidak ada perubahan pada arsitektur `red-bean-1` atau `red-bean-3`.
 
@@ -10,7 +10,7 @@ CSTLR-CPM adalah lapisan deterministik nol-LLM untuk klaster red-bean. Sprint 0 
 | `cstlr-tlr` | Kleinberg burst, z-score lintas sumber, Shannon entropy + TTR anti-slop, pipeline `analyze` | `cstlr-core` |
 | `cstlr-datalog` | Datalog semi-naive + negasi terstratifikasi (std-only, deterministik) | std |
 | `cstlr-cs` | CSP domain-hingga: branch-and-bound + minimal unsat core (std-only, deterministik) | std |
-| `cstlr-cpm` | CFG engine deterministik ber-seed + pohon turunan (std-only) | `cstlr-core` (sha256) |
+| `cstlr-cpm` | CFG engine deterministik ber-seed + pohon turunan + provenance KG (std-only) | `cstlr-core` (sha256, kg) |
 | `cstlr` | CLI tunggal | `cstlr-core`, `cstlr-tlr`, `cstlr-datalog`, `cstlr-cs`, `cstlr-cpm` |
 
 ## 1. SHA-256 (`cstlr-core::sha256`)
@@ -129,6 +129,7 @@ Penolakan mencantumkan alasan deterministik (`terlalu pendek`, `ttr rendah`, `en
 | `jsonl import <db> <f> [--format cstlr\|rb1\|rb3] [--source <s>] [--time <t>]` | `JSONL_IMPORT facts=N added=X existed=Y` |
 | `cs solve <berkas.csp>` | penugasan `nama = nilai` + `CS_OPTIMAL objective=N nodes=X backtracks=Y` / `CS_SAT ...` / `CS_UNSAT core=c1,c2 ...` |
 | `cfg derive <berkas.cfg> [--start <SYM>] [--seed <n>] [--max-depth <n>] [--max-steps <n>] [--tree]` | `CFG_TEXT <teks>` + `CFG_DERIVED steps=N leaves=M seed=S start=SYM text_sha256=<hash>` (+ pohon turunan bila `--tree`) |
+| `cfg derive-kg <db.sqlite> <berkas.cfg> --source <s> --time <t> [opsi derive]` | baris `cfg derive` (+ pohon bila `--tree`) + `CFG_KG facts=N added=X existed=Y` |
 
 Kode keluar: 0 sukses, 1 galat runtime/verifikasi, 2 galat pemakaian. Galat runtime ke stderr dengan prefiks `CSTLR ERROR:` (atau `TRACE_INVALID:` untuk verifikasi trace).
 
@@ -142,7 +143,7 @@ Kode keluar: 0 sukses, 1 galat runtime/verifikasi, 2 galat pemakaian. Galat runt
 
 - Sprint 0 (selesai, v0.1.0): fondasi core, TLR, CLI, tes deterministik, LTC gate + CI.
 - Sprint 1 (selesai, v0.2.0): Datalog semi-naive + negasi terstratifikasi, aturan TLR → KG, jembatan JSONL red-bean-1/red-bean-3, 43 unit test + 92 cek acceptance, rilis biner Linux/Windows.
-- Sprint 2 (berjalan, v0.3.0): CSP solver deterministik (`cstlr-cs`, selesai) + CPM CFG engine deterministik ber-seed (`cstlr-cpm`, selesai); sintesis AV prosedural, integrasi KG→CFG (provenance), integrasi KG ke TLR, perluasan fixture menyusul.
+- Sprint 2 (berjalan, v0.3.0): CSP solver deterministik (`cstlr-cs`, selesai) + CPM CFG engine deterministik ber-seed (`cstlr-cpm`, selesai) + integrasi KG→CFG provenance (`cfg derive-kg`, selesai); sintesis AV prosedural, integrasi KG ke TLR, perluasan fixture menyusul.
 
 ## 8. Datalog (`cstlr-datalog`)
 
@@ -205,4 +206,5 @@ Engine grammar bebas-konteks deterministik std-only untuk produksi konten (headl
 - **Bukti**: pohon turunan (setiap nonterminal mencatat indeks alternatif 1-based) dicetak dengan `--tree`; ringkasan `CFG_DERIVED steps=N leaves=M seed=S start=SYM text_sha256=<sha256 teks>` mengikat keluaran ke hash.
 - **Keluaran CLI**: `cstlr cfg derive <berkas.cfg> [--start <SYM>] [--seed <n>] [--max-depth <n>] [--max-steps <n>] [--tree]`; start default = aturan pertama urut alfabetis; exit 0 sukses, exit 2 `CFG_INVALID`/pemakaian, exit 1 berkas hilang.
 - **Fixture**: `fixtures/grammar_campaign.cfg` (headline + caption + CTA); seed 1 `--start HEADLINE` → `digital terbaru` (3 langkah, 2 daun), seed 7 `--start CAPTION` → `kesehatan naik baca selengkapnya` (5 langkah, 4 daun), seed 2 → `kesehatan naik`.
+- **Provenance KG (`cstlr-cpm::provenance_facts` + CLI `cfg derive-kg`)**: setiap turunan dicatat ke knowledge graph dengan subjek `text_sha256` dan `source`/`time` dari pemanggil (divalidasi). Enam predikat: `cpm_text` (teks hasil), `cpm_start`, `cpm_seed`, `cpm_steps`, `cpm_leaves`, dan `cpm_node` per nonterminal dalam urutan DFS kiri-ke-kanan dengan objek `{idx}:{SYMBOL}:alt{n}:d{depth}` (`idx` 1-based, `alt` 1-based, `depth` akar = 0). `cstlr cfg derive-kg <db.sqlite> <berkas.cfg> --source <s> --time <t> [opsi derive]` mencetak keluaran `cfg derive` (+ pohon bila `--tree`) lalu `CFG_KG facts=N added=X existed=Y`; impor transaksional idempoten (`added=0` pada ulang). Fixture `fixtures/grammar_campaign.cfg`: CAPTION seed 7 → 10 fakta (5 ringkasan + 5 node), HEADLINE seed 1 → 8 fakta (5 + 3 node), dua turunan berbeda menghasilkan subjek berbeda sehingga bergabung menjadi 18 fakta.
 

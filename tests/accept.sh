@@ -327,6 +327,47 @@ RC=$?
 set -e
 check_exit "cfg tanpa subperintah exit 2" "2" "$RC"
 
+# 11. Integrasi KG -> CFG (provenance)
+"$BIN" kg init "$TMP/cfgkg.db" >/dev/null
+OUT="$("$BIN" cfg derive-kg "$TMP/cfgkg.db" fixtures/grammar_campaign.cfg --start CAPTION --seed 7 --source cstlr-cpm --time 2027-01-01T00:00:00Z --tree)"
+check_contains "cfgkg tree root" "CAPTION [alt 1]" "$OUT"
+check_contains "cfgkg text" "CFG_TEXT kesehatan naik baca selengkapnya" "$OUT"
+check_contains "cfgkg summary" "CFG_KG facts=10 added=10 existed=0" "$OUT"
+OUT="$("$BIN" cfg derive-kg "$TMP/cfgkg.db" fixtures/grammar_campaign.cfg --start CAPTION --seed 7 --source cstlr-cpm --time 2027-01-01T00:00:00Z)"
+check_contains "cfgkg idempoten" "CFG_KG facts=10 added=0 existed=10" "$OUT"
+check_eq "cfgkg count" "KG_COUNT n=10" "$("$BIN" kg count "$TMP/cfgkg.db")"
+OUT="$("$BIN" kg query "$TMP/cfgkg.db" --predicate cpm_node)"
+check_contains "cfgkg node root" "bd73b03c8d7af7d09e299f833e6537921ecf7a140e9d7fac94424c37da57fdce | cpm_node | 1:CAPTION:alt1:d0 | cstlr-cpm | 2027-01-01T00:00:00Z |" "$OUT"
+check_contains "cfgkg node topik" "| cpm_node | 3:TOPIK:alt3:d2 |" "$OUT"
+check_contains "cfgkg 5 node" "KG_QUERY rows=5" "$OUT"
+OUT="$("$BIN" kg query "$TMP/cfgkg.db" --predicate cpm_text)"
+check_contains "cfgkg text fact" "| cpm_text | kesehatan naik baca selengkapnya | cstlr-cpm | 2027-01-01T00:00:00Z |" "$OUT"
+OUT="$("$BIN" kg query "$TMP/cfgkg.db" --predicate cpm_seed)"
+check_contains "cfgkg seed fact" "| cpm_seed | 7 |" "$OUT"
+OUT="$("$BIN" cfg derive-kg "$TMP/cfgkg.db" fixtures/grammar_campaign.cfg --start HEADLINE --seed 1 --source cstlr-cpm --time 2027-01-01T00:00:00Z)"
+check_contains "cfgkg seed1" "CFG_KG facts=8 added=8 existed=0" "$OUT"
+check_eq "cfgkg count dua turunan" "KG_COUNT n=18" "$("$BIN" kg count "$TMP/cfgkg.db")"
+"$BIN" jsonl export "$TMP/cfgkg.db" --out "$TMP/cfgkg.jsonl" >/dev/null
+check_eq "cfgkg jsonl 18 baris" "18" "$(wc -l < "$TMP/cfgkg.jsonl" | tr -d ' ')"
+set +e
+OUT="$("$BIN" cfg derive-kg "$TMP/cfgkg.db" fixtures/grammar_campaign.cfg --start CAPTION --seed 7 --time 2027-01-01T00:00:00Z 2>&1)"
+RC=$?
+set -e
+check_exit "cfgkg tanpa source exit 2" "2" "$RC"
+check_contains "cfgkg tanpa source pesan" "wajib --source" "$OUT"
+set +e
+OUT="$("$BIN" cfg derive-kg "$TMP/cfgkg.db" "$TMP/undef.cfg" --source s --time t 2>&1)"
+RC=$?
+set -e
+check_exit "cfgkg cfg invalid exit 2" "2" "$RC"
+check_contains "cfgkg cfg invalid pesan" "CFG_INVALID:" "$OUT"
+set +e
+OUT="$("$BIN" cfg derive-kg "$TMP/cfgkg.db" fixtures/grammar_campaign.cfg --start CAPTION --seed 7 --source ' ' --time t 2>&1)"
+RC=$?
+set -e
+check_exit "cfgkg source kosong exit 2" "2" "$RC"
+check_contains "cfgkg source kosong pesan" "source kosong" "$OUT"
+
 echo "RINGKASAN: $PASS lulus, $FAIL gagal"
 if [ "$FAIL" -ne 0 ]; then
   exit 1

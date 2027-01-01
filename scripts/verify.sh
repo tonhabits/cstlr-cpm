@@ -33,7 +33,13 @@ cmp "$TMP/cs_a.txt" "$TMP/cs_b.txt"
 ./target/release/cstlr cfg derive fixtures/grammar_campaign.cfg --start CAPTION --seed 7 --tree > "$TMP/cfg_a.txt"
 ./target/release/cstlr cfg derive fixtures/grammar_campaign.cfg --start CAPTION --seed 7 --tree > "$TMP/cfg_b.txt"
 cmp "$TMP/cfg_a.txt" "$TMP/cfg_b.txt"
-echo "DETERMINISME_OK trace=$(sha256sum "$TMP/trace_a.jsonl" | cut -d' ' -f1) tlr=$(sha256sum "$TMP/tlr_a.jsonl" | cut -d' ' -f1) datalog=$(sha256sum "$TMP/datalog_a.txt" | cut -d' ' -f1) cs=$(sha256sum "$TMP/cs_a.txt" | cut -d' ' -f1) cfg=$(sha256sum "$TMP/cfg_a.txt" | cut -d' ' -f1)"
+./target/release/cstlr cfg derive-kg "$TMP/kg_a.db" fixtures/grammar_campaign.cfg --start CAPTION --seed 7 --source cstlr-cpm --time 2027-01-01T00:00:00Z --tree > "$TMP/cfgkg_a.txt"
+./target/release/cstlr cfg derive-kg "$TMP/kg_b.db" fixtures/grammar_campaign.cfg --start CAPTION --seed 7 --source cstlr-cpm --time 2027-01-01T00:00:00Z --tree > "$TMP/cfgkg_b.txt"
+cmp "$TMP/cfgkg_a.txt" "$TMP/cfgkg_b.txt"
+./target/release/cstlr jsonl export "$TMP/kg_a.db" --out "$TMP/kg_a.jsonl" >/dev/null
+./target/release/cstlr jsonl export "$TMP/kg_b.db" --out "$TMP/kg_b.jsonl" >/dev/null
+cmp "$TMP/kg_a.jsonl" "$TMP/kg_b.jsonl"
+echo "DETERMINISME_OK trace=$(sha256sum "$TMP/trace_a.jsonl" | cut -d' ' -f1) tlr=$(sha256sum "$TMP/tlr_a.jsonl" | cut -d' ' -f1) datalog=$(sha256sum "$TMP/datalog_a.txt" | cut -d' ' -f1) cs=$(sha256sum "$TMP/cs_a.txt" | cut -d' ' -f1) cfg=$(sha256sum "$TMP/cfg_a.txt" | cut -d' ' -f1) cfgkg=$(sha256sum "$TMP/cfgkg_a.txt" | cut -d' ' -f1)"
 
 echo "-- LTC gate CLI tersedia"
 python3 scripts/ltc_gate.py --help >/dev/null
