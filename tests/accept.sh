@@ -516,6 +516,41 @@ RC=$?
 set -e
 check_exit "serve max-requests 0 exit 2" "2" "$RC"
 
+# 15. CFG ber-grounding KG (cfg derive-grounded)
+"$BIN" kg init "$TMP/ground.db" >/dev/null
+OUT="$("$BIN" kg import "$TMP/ground.db" fixtures/grounding_facts.txt)"
+check_contains "ground import" "KG_IMPORT added=13 existed=0" "$OUT"
+OUT="$("$BIN" cfg derive-grounded "$TMP/ground.db" fixtures/grammar_campaign.cfg --start CAPTION --seed 7 --tree)"
+check_contains "ground tree root" "CAPTION [alt 1]" "$OUT"
+check_contains "ground text" "CFG_TEXT kesehatan naik baca selengkapnya" "$OUT"
+check_contains "ground derived" "CFG_DERIVED steps=5 leaves=4 seed=7 start=CAPTION text_sha256=bd73b03c8d7af7d09e299f833e6537921ecf7a140e9d7fac94424c37da57fdce" "$OUT"
+check_contains "ground summary" "CFG_GROUNDED facts=13 terminals=14 alternatives=14" "$OUT"
+OUT="$("$BIN" cfg derive fixtures/grammar_campaign.cfg --start CAPTION --seed 7)"
+check_contains "ground sama dengan plain" "CFG_TEXT kesehatan naik baca selengkapnya" "$OUT"
+"$BIN" kg init "$TMP/ground_r.db" >/dev/null
+"$BIN" kg add "$TMP/ground_r.db" beras kata tersedia --source s --time t >/dev/null
+"$BIN" kg add "$TMP/ground_r.db" naik kata tersedia --source s --time t >/dev/null
+OUT="$("$BIN" cfg derive-grounded "$TMP/ground_r.db" fixtures/grammar_campaign.cfg --start HEADLINE --seed 0)"
+check_contains "ground terbatas teks" "CFG_TEXT beras naik" "$OUT"
+check_contains "ground terbatas summary" "CFG_GROUNDED facts=2 terminals=3 alternatives=3" "$OUT"
+set +e
+OUT="$("$BIN" cfg derive-grounded "$TMP/ground_r.db" fixtures/grammar_campaign.cfg --start CAPTION --seed 0 2>&1)"
+RC=$?
+set -e
+check_exit "ground tidak layak exit 2" "2" "$RC"
+check_contains "ground tidak layak pesan" "CFG_GROUNDED_INVALID: tidak ada turunan ber-grounding untuk CAPTION" "$OUT"
+set +e
+OUT="$("$BIN" cfg derive-grounded "$TMP/ground.db" "$TMP/undef.cfg" --start A 2>&1)"
+RC=$?
+set -e
+check_exit "ground cfg invalid exit 2" "2" "$RC"
+check_contains "ground cfg invalid pesan" "CFG_INVALID:" "$OUT"
+set +e
+OUT="$("$BIN" cfg derive-grounded "$TMP/ground.db" 2>&1)"
+RC=$?
+set -e
+check_exit "ground tanpa cfg exit 2" "2" "$RC"
+
 echo "RINGKASAN: $PASS lulus, $FAIL gagal"
 if [ "$FAIL" -ne 0 ]; then
   exit 1

@@ -3,6 +3,12 @@
 Semua perubahan penting proyek ini dicatat di berkas ini.
 Format mengikuti Keep a Changelog; versi mengikuti Semantic Versioning.
 
+## [Unreleased] — Sprint 4: CFG ber-grounding KG (`cfg derive-grounded`)
+
+### Added
+
+- CFG ber-grounding KG (`cstlr-cpm::kg_terminals`, `grounded_alternatives`, `derive_grounded` + CLI `cstlr cfg derive-grounded <db.sqlite> <berkas.cfg> [--start <SYM>] [--seed <n>] [--max-depth <n>] [--max-steps <n>] [--tree]`): konten hanya memakai token yang ada di KG (token `subject`/`object` fakta, dipisah karakter non-alfanumerik); alternatif dipruning ke fixed point dan derivasi memilih di antara alternatif sah dengan `SplitMix64(seed) % jumlah_alternatif_sah` (indeks alternatif asli tetap di pohon bukti) → baris `cfg derive` + `CFG_GROUNDED facts=F terminals=T alternatives=A`; start tanpa turunan ber-grounding → `CFG_GROUNDED_INVALID: ...` (exit 2). Fixture `fixtures/grounding_facts.txt` (13 fakta kata → 14 alternatif, keluaran identik `cfg derive`); KG terbatas (`beras`, `naik`) → HEADLINE `beras naik` (3 alternatif), CAPTION exit 2. 3 unit test `cstlr-cpm` baru (total 69) + 13 cek acceptance baru (total 207 cek) + determinisme `cfg derive-grounded` di `scripts/verify.sh`; docs ARCHITECTURE §5/§7/§12, README.
+
 ## [0.4.0] - 2027-01-01 — Sprint 3: HTTP lokal (`cstlr serve`) + benchmark deterministik
 
 ### Added

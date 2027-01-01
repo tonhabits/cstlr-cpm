@@ -42,6 +42,11 @@ cmp "$TMP/cfgkg_a.txt" "$TMP/cfgkg_b.txt"
 ./target/release/cstlr jsonl export "$TMP/kg_a.db" --out "$TMP/kg_a.jsonl" >/dev/null
 ./target/release/cstlr jsonl export "$TMP/kg_b.db" --out "$TMP/kg_b.jsonl" >/dev/null
 cmp "$TMP/kg_a.jsonl" "$TMP/kg_b.jsonl"
+./target/release/cstlr kg init "$TMP/ground_a.db" >/dev/null
+./target/release/cstlr kg import "$TMP/ground_a.db" fixtures/grounding_facts.txt >/dev/null
+./target/release/cstlr cfg derive-grounded "$TMP/ground_a.db" fixtures/grammar_campaign.cfg --start CAPTION --seed 7 --tree > "$TMP/grd_a.txt"
+./target/release/cstlr cfg derive-grounded "$TMP/ground_a.db" fixtures/grammar_campaign.cfg --start CAPTION --seed 7 --tree > "$TMP/grd_b.txt"
+cmp "$TMP/grd_a.txt" "$TMP/grd_b.txt"
 ./target/release/cstlr tlr kg-load fixtures/tlr_sample.tsv "$TMP/tlrkg_a.db" --source cstlr-verify --time 2027-01-01T00:00:00Z > "$TMP/tlrkg_load_a.txt"
 ./target/release/cstlr tlr kg-load fixtures/tlr_sample.tsv "$TMP/tlrkg_b.db" --source cstlr-verify --time 2027-01-01T00:00:00Z > "$TMP/tlrkg_load_b.txt"
 cmp "$TMP/tlrkg_load_a.txt" "$TMP/tlrkg_load_b.txt"
@@ -54,7 +59,7 @@ cmp "$TMP/tlr_tsv.jsonl" "$TMP/tlrkg_a.jsonl"
 ./target/release/cstlr av synth fixtures/grammar_campaign.cfg --start CAPTION --seed 7 --out "$TMP/av_b.wav" > "$TMP/av_b.txt"
 cmp "$TMP/av_a.wav" "$TMP/av_b.wav"
 cmp <(head -2 "$TMP/av_a.txt") <(head -2 "$TMP/av_b.txt")
-echo "DETERMINISME_OK trace=$(sha256sum "$TMP/trace_a.jsonl" | cut -d' ' -f1) tlr=$(sha256sum "$TMP/tlr_a.jsonl" | cut -d' ' -f1) datalog=$(sha256sum "$TMP/datalog_a.txt" | cut -d' ' -f1) cs=$(sha256sum "$TMP/cs_a.txt" | cut -d' ' -f1) cfg=$(sha256sum "$TMP/cfg_a.txt" | cut -d' ' -f1) cfgkg=$(sha256sum "$TMP/cfgkg_a.txt" | cut -d' ' -f1) av=$(sha256sum "$TMP/av_a.wav" | cut -d' ' -f1) tlrkg=$(sha256sum "$TMP/tlrkg_a.jsonl" | cut -d' ' -f1)"
+echo "DETERMINISME_OK trace=$(sha256sum "$TMP/trace_a.jsonl" | cut -d' ' -f1) tlr=$(sha256sum "$TMP/tlr_a.jsonl" | cut -d' ' -f1) datalog=$(sha256sum "$TMP/datalog_a.txt" | cut -d' ' -f1) cs=$(sha256sum "$TMP/cs_a.txt" | cut -d' ' -f1) cfg=$(sha256sum "$TMP/cfg_a.txt" | cut -d' ' -f1) cfgkg=$(sha256sum "$TMP/cfgkg_a.txt" | cut -d' ' -f1) av=$(sha256sum "$TMP/av_a.wav" | cut -d' ' -f1) tlrkg=$(sha256sum "$TMP/tlrkg_a.jsonl" | cut -d' ' -f1) grd=$(sha256sum "$TMP/grd_a.txt" | cut -d' ' -f1)"
 
 echo "-- LTC gate CLI tersedia"
 python3 scripts/ltc_gate.py --help >/dev/null

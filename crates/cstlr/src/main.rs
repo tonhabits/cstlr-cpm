@@ -3,7 +3,7 @@ use cstlr_core::kg::{parse_fact_line, Fact, Kg};
 use cstlr_core::sha256::{sha256_file, sha256_hex};
 use cstlr_core::trace::Trace;
 use cstlr_cpm::av::{synthesize, DEFAULT_RATE, DEFAULT_TOKEN_MS};
-use cstlr_cpm::{derive, parse_cfg, provenance_facts, render_tree, start_symbol};
+use cstlr_cpm::{derive, derive_grounded, kg_terminals, parse_cfg, provenance_facts, render_tree, start_symbol};
 use cstlr_cs::{parse_csp, solve, Status};
 use cstlr_datalog::{evaluate, parse_program};
 use cstlr_tlr::{analyze, inputs_to_kg_facts, kg_facts_to_inputs, parse_tsv, results_to_kg_facts, AnalyzeParams};
@@ -39,6 +39,7 @@ Pemakaian:\n\
   cstlr cs solve <berkas.csp>\n\
   cstlr cfg derive <berkas.cfg> [--start <SYM>] [--seed <n>] [--max-depth <n>] [--max-steps <n>] [--tree]\n\
   cstlr cfg derive-kg <db.sqlite> <berkas.cfg> --source <s> --time <t> [--start <SYM>] [--seed <n>] [--max-depth <n>] [--max-steps <n>] [--tree]\n\
+  cstlr cfg derive-grounded <db.sqlite> <berkas.cfg> [--start <SYM>] [--seed <n>] [--max-depth <n>] [--max-steps <n>] [--tree]\n\
   cstlr av synth <berkas.cfg> [--start <SYM>] [--seed <n>] [--out <berkas.wav>] [--sample-rate <n>] [--token-ms <n>] [--max-depth <n>] [--max-steps <n>]\n\
 \n\
 Keluaran deterministik; tanpa dependensi crate eksternal; KG memakai libsqlite3 sistem via FFI.",
@@ -1040,6 +1041,111 @@ fn cmd_cfg(args: &[String]) -> ExitCode {
                 d.steps, d.leaves, seed, start_sym, d.text_sha256
             );
             println!("CFG_KG facts={} added={} existed={}", facts.len(), added, existed);
+            ExitCode::SUCCESS
+        }
+        "derive-grounded" => {
+            let mut db: Option<String> = None;
+            let mut file: Option<String> = None;
+            let mut start: Option<String> = None;
+            let mut seed: u64 = 0;
+            let mut max_depth: usize = 32;
+            let mut max_steps: usize = 1000;
+            let mut tree = false;
+            let mut i = 1;
+            while i < args.len() {
+                match args[i].as_str() {
+                    "--start" => match need_arg(args, &mut i, "--start") {
+                        Ok(v) => start = Some(v),
+                        Err(e) => return fail(&e, 2),
+                    },
+                    "--seed" => match need_arg(args, &mut i, "--seed") {
+                        Ok(v) => match v.parse::<u64>() {
+                            Ok(n) => seed = n,
+                            Err(_) => return fail(&format!("seed tidak valid: {:?}", v), 2),
+                        },
+                        Err(e) => return fail(&e, 2),
+                    },
+                    "--max-depth" => match need_arg(args, &mut i, "--max-depth") {
+                        Ok(v) => match parse_usize_arg(&v, "--max-depth") {
+                            Ok(n) if n > 0 => max_depth = n,
+                            _ => return fail(&format!("max-depth tidak valid: {:?}", v), 2),
+                        },
+                        Err(e) => return fail(&e, 2),
+                    },
+                    "--max-steps" => match need_arg(args, &mut i, "--max-steps") {
+                        Ok(v) => match parse_usize_arg(&v, "--max-steps") {
+                            Ok(n) if n > 0 => max_steps = n,
+                            _ => return fail(&format!("max-steps tidak valid: {:?}", v), 2),
+                        },
+                        Err(e) => return fail(&e, 2),
+                    },
+                    "--tree" => tree = true,
+                    other => {
+                        if other.starts_with("--") {
+                            return fail(&format!("opsi tidak dikenal untuk cfg derive-grounded: {}", other), 2);
+                        }
+                        if db.is_none() {
+                            db = Some(other.to_string());
+                        } else if file.is_none() {
+                            file = Some(other.to_string());
+                        } else {
+                            return fail("cfg derive-grounded butuh <db.sqlite> dan <berkas.cfg>", 2);
+                        }
+                    }
+                }
+                i += 1;
+            }
+            let db = match db {
+                Some(d) => d,
+                None => return fail("cfg derive-grounded butuh <db.sqlite>", 2),
+            };
+            let file = match file {
+                Some(f) => f,
+                None => return fail("cfg derive-grounded butuh <berkas.cfg>", 2),
+            };
+            let text = match std::fs::read_to_string(&file) {
+                Ok(t) => t,
+                Err(e) => return fail(&format!("gagal membaca {}: {}", file, e), 1),
+            };
+            let grammar = match parse_cfg(&text) {
+                Ok(g) => g,
+                Err(e) => {
+                    eprintln!("CFG_INVALID: {}", e);
+                    return ExitCode::from(2);
+                }
+            };
+            let start_sym = match start_symbol(&grammar, start.as_deref()) {
+                Ok(s) => s,
+                Err(e) => {
+                    eprintln!("CFG_INVALID: {}", e);
+                    return ExitCode::from(2);
+                }
+            };
+            let kg = match Kg::open(&db) {
+                Ok(k) => k,
+                Err(e) => return fail(&e, 1),
+            };
+            let facts = match kg.query(None, None) {
+                Ok(f) => f,
+                Err(e) => return fail(&e, 1),
+            };
+            let allowed = kg_terminals(&facts);
+            let (d, alts) = match derive_grounded(&grammar, &start_sym, seed, max_depth, max_steps, &allowed) {
+                Ok(v) => v,
+                Err(e) => {
+                    eprintln!("CFG_GROUNDED_INVALID: {}", e);
+                    return ExitCode::from(2);
+                }
+            };
+            if tree {
+                print!("{}", render_tree(&d));
+            }
+            println!("CFG_TEXT {}", d.text);
+            println!(
+                "CFG_DERIVED steps={} leaves={} seed={} start={} text_sha256={}",
+                d.steps, d.leaves, seed, start_sym, d.text_sha256
+            );
+            println!("CFG_GROUNDED facts={} terminals={} alternatives={}", facts.len(), allowed.len(), alts);
             ExitCode::SUCCESS
         }
         other => fail(&format!("subperintah cfg tidak dikenal: {}", other), 2),

@@ -1,0 +1,13 @@
+beras | kata | tersedia | cstlr-fixture | 2027-01-01T00:00:00Z
+energi | kata | tersedia | cstlr-fixture | 2027-01-01T00:00:00Z
+kesehatan | kata | tersedia | cstlr-fixture | 2027-01-01T00:00:00Z
+digital | kata | tersedia | cstlr-fixture | 2027-01-01T00:00:00Z
+naik | kata | tersedia | cstlr-fixture | 2027-01-01T00:00:00Z
+stabil | kata | tersedia | cstlr-fixture | 2027-01-01T00:00:00Z
+melonjak | kata | tersedia | cstlr-fixture | 2027-01-01T00:00:00Z
+terbaru | kata | tersedia | cstlr-fixture | 2027-01-01T00:00:00Z
+terkini | kata | tersedia | cstlr-fixture | 2027-01-01T00:00:00Z
+baca | kata | tersedia | cstlr-fixture | 2027-01-01T00:00:00Z
+selengkapnya | kata | tersedia | cstlr-fixture | 2027-01-01T00:00:00Z
+simak | kata | tersedia | cstlr-fixture | 2027-01-01T00:00:00Z
+videonya | kata | tersedia | cstlr-fixture | 2027-01-01T00:00:00Z

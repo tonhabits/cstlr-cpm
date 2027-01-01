@@ -202,6 +202,128 @@ pub fn nonterminals(grammar: &Grammar) -> BTreeSet<String> {
     grammar.rules.keys().cloned().collect()
 }
 
+pub fn kg_terminals(facts: &[Fact]) -> BTreeSet<String> {
+    let mut out = BTreeSet::new();
+    for fact in facts {
+        for field in [&fact.subject, &fact.object] {
+            for tok in field.split(|c: char| !(c.is_ascii_alphanumeric() || c == '_' || c == '-')) {
+                if !tok.is_empty() {
+                    out.insert(tok.to_string());
+                }
+            }
+        }
+    }
+    out
+}
+
+pub fn grounded_alternatives(grammar: &Grammar, allowed: &BTreeSet<String>) -> BTreeMap<String, Vec<usize>> {
+    let mut grounded: BTreeSet<String> = BTreeSet::new();
+    let mut result: BTreeMap<String, Vec<usize>> = BTreeMap::new();
+    loop {
+        let mut changed = false;
+        for (lhs, alts) in &grammar.rules {
+            let mut ok_indices = Vec::new();
+            for (idx, alt) in alts.iter().enumerate() {
+                let ok = alt.iter().all(|tok| {
+                    if is_nonterminal(tok) {
+                        grounded.contains(tok)
+                    } else {
+                        allowed.contains(tok)
+                    }
+                });
+                if ok {
+                    ok_indices.push(idx);
+                }
+            }
+            if !ok_indices.is_empty() && grounded.insert(lhs.clone()) {
+                changed = true;
+            }
+            result.insert(lhs.clone(), ok_indices);
+        }
+        if !changed {
+            break;
+        }
+    }
+    result
+}
+
+pub fn derive_grounded(
+    grammar: &Grammar,
+    start: &str,
+    seed: u64,
+    max_depth: usize,
+    max_steps: usize,
+    allowed: &BTreeSet<String>,
+) -> Result<(Derivation, usize), String> {
+    if !grammar.rules.contains_key(start) {
+        return Err(format!("start symbol tidak terdefinisi: {}", start));
+    }
+    let allowed_alts = grounded_alternatives(grammar, allowed);
+    let total_alts: usize = allowed_alts.values().map(|v| v.len()).sum();
+    if allowed_alts.get(start).map(|v| v.is_empty()).unwrap_or(true) {
+        return Err(format!("tidak ada turunan ber-grounding untuk {}", start));
+    }
+    let mut ex = GroundedExpander {
+        grammar,
+        allowed_alts: &allowed_alts,
+        rng: Rng::new(seed),
+        steps: 0,
+        leaves: 0,
+        max_steps,
+        max_depth,
+        text: Vec::new(),
+    };
+    let tree = ex.expand(start, 0)?;
+    let text = ex.text.join(" ");
+    let text_sha256 = sha256_hex(text.as_bytes());
+    Ok((Derivation { tree, text, steps: ex.steps, leaves: ex.leaves, text_sha256 }, total_alts))
+}
+
+struct GroundedExpander<'a> {
+    grammar: &'a Grammar,
+    allowed_alts: &'a BTreeMap<String, Vec<usize>>,
+    rng: Rng,
+    steps: usize,
+    leaves: usize,
+    max_steps: usize,
+    max_depth: usize,
+    text: Vec<String>,
+}
+
+impl<'a> GroundedExpander<'a> {
+    fn expand(&mut self, symbol: &str, depth: usize) -> Result<Node, String> {
+        if depth > self.max_depth {
+            return Err(format!("kedalaman melebihi batas {} pada {}", self.max_depth, symbol));
+        }
+        self.steps += 1;
+        if self.steps > self.max_steps {
+            return Err(format!("langkah melebihi batas {} (rekursi tak berujung?)", self.max_steps));
+        }
+        let choices = self
+            .allowed_alts
+            .get(symbol)
+            .filter(|v| !v.is_empty())
+            .ok_or_else(|| format!("tidak ada turunan ber-grounding untuk {}", symbol))?;
+        let pick = choices[(self.rng.next() % choices.len() as u64) as usize];
+        let alts = self
+            .grammar
+            .rules
+            .get(symbol)
+            .ok_or_else(|| format!("nonterminal tidak terdefinisi: {}", symbol))?;
+        let mut children = Vec::new();
+        for tok in &alts[pick] {
+            if is_nonterminal(tok) {
+                children.push(self.expand(tok, depth + 1)?);
+            } else {
+                self.leaves += 1;
+                self.text.push(tok.clone());
+                children.push(Node::Terminal(tok.clone()));
+            }
+        }
+        Ok(Node::NonTerminal { symbol: symbol.to_string(), alt: pick, children })
+    }
+}
+
 pub const PROVENANCE_PREDICATES: [&str; 6] =
     ["cpm_text", "cpm_start", "cpm_seed", "cpm_steps", "cpm_leaves", "cpm_node"];
 
@@ -311,6 +433,48 @@ CTA -> baca selengkapnya | simak videonya
         let g2 = parse_cfg("A -> B\nB -> A\n").expect("parse");
         let err2 = derive(&g2, "A", 0, 8, 1000).unwrap_err();
         assert!(err2.contains("kedalaman") || err2.contains("langkah"), "{}", err2);
+    }
+
+    #[test]
+    fn kg_terminals_splits_fields() {
+        let facts = vec![
+            Fact::new("kata", "tersedia", "beras", "s", "t"),
+            Fact::new("tlr", "teks", "harga beras naik; stabil: digital", "s", "t"),
+        ];
+        let t = kg_terminals(&facts);
+        for w in ["kata", "beras", "tlr", "harga", "naik", "stabil", "digital"] {
+            assert!(t.contains(w), "hilang {}", w);
+        }
+        assert!(!t.contains("energi"));
+    }
+
+    #[test]
+    fn grounded_derivation_all_grounded_matches_plain() {
+        let g = parse_cfg(GRAMMAR).expect("parse");
+        let allowed: BTreeSet<String> = ["beras", "energi", "kesehatan", "naik", "stabil", "melonjak", "terbaru", "terkini", "baca", "selengkapnya", "simak", "videonya"]
+            .iter()
+            .map(|s| s.to_string())
+            .collect();
+        let plain = derive(&g, "HEADLINE", 1, 32, 1000).expect("derive");
+        let (grd, alts) = derive_grounded(&g, "HEADLINE", 1, 32, 1000, &allowed).expect("grounded");
+        assert_eq!(grd, plain);
+        assert_eq!(alts, 13);
+    }
+
+    #[test]
+    fn grounded_derivation_restricted_vocabulary() {
+        let g = parse_cfg(GRAMMAR).expect("parse");
+        let allowed: BTreeSet<String> = ["beras", "naik"].iter().map(|s| s.to_string()).collect();
+        for seed in 0..8u64 {
+            let (d, alts) = derive_grounded(&g, "HEADLINE", seed, 32, 1000, &allowed).expect("grounded");
+            assert_eq!(d.text, "beras naik");
+            assert_eq!(d.steps, 3);
+            assert_eq!(d.leaves, 2);
+            assert_eq!(alts, 3);
+        }
+        let err = derive_grounded(&g, "CAPTION", 0, 32, 1000, &allowed).unwrap_err();
+        assert!(err.contains("tidak ada turunan ber-grounding"), "{}", err);
+        assert!(derive_grounded(&g, "TIDAK_ADA", 0, 32, 1000, &allowed).is_err());
     }
 
     #[test]

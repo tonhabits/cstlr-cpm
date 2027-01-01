@@ -21,8 +21,8 @@ crates/cstlr-datalog Datalog semi-naive + negasi terstratifikasi (deterministik)
 crates/cstlr-cs     CSP domain-hingga: branch-and-bound + minimal unsat core (deterministik)
 crates/cstlr-cpm    CFG engine deterministik ber-seed + pohon turunan (bukti) + provenance KG + sintesis AV prosedural
 crates/cstlr        CLI tunggal `cstlr`
-fixtures/           fixture deterministik (fakta, TLR, Datalog, JSONL rb1/rb3, CSP, CFG)
-tests/accept.sh     acceptance test CLI (194 cek)
+fixtures/           fixture deterministik (fakta, grounding, TLR, Datalog, JSONL rb1/rb3, CSP, CFG)
+tests/accept.sh     acceptance test CLI (207 cek)
 scripts/verify.sh   build + unit test + acceptance + benchmark + determinisme
 scripts/benchmark_cstlr.sh benchmark deterministik 10 tugas (lihat docs/BENCHMARK_V1.md)
 scripts/ltc_gate.py pre-commit gate LTC (profile red-bean)
@@ -62,6 +62,7 @@ cstlr jsonl import <db.sqlite> <berkas.jsonl> [--format cstlr|rb1|rb3] [--source
 cstlr cs solve <berkas.csp>
 cstlr cfg derive <berkas.cfg> [--start <SYM>] [--seed <n>] [--max-depth <n>] [--max-steps <n>] [--tree]
 cstlr cfg derive-kg <db.sqlite> <berkas.cfg> --source <s> --time <t> [opsi derive]
+cstlr cfg derive-grounded <db.sqlite> <berkas.cfg> [--start <SYM>] [--seed <n>] [opsi derive]
 cstlr av synth <berkas.cfg> [--start <SYM>] [--seed <n>] [--out <berkas.wav>] [--sample-rate <n>] [--token-ms <n>]
 cstlr tlr kg-load <berkas.tsv> <db.sqlite> --source <s> --time <t>
 cstlr tlr analyze-kg <db.sqlite> [opsi ambang]
