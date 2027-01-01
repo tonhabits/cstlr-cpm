@@ -1,5 +1,5 @@
 use cstlr_core::jsonl::{fact_to_jsonl, parse_fact_jsonl_line, rb1_jsonl_to_fact, rb3_jsonl_to_fact};
-use cstlr_core::kg::{parse_fact_line, Fact, Kg};
+use cstlr_core::kg::{parse_fact_line, verify_fact_hashes, Fact, Kg};
 use cstlr_core::sha256::{sha256_file, sha256_hex};
 use cstlr_core::trace::Trace;
 use cstlr_cpm::av::{render_frame, synthesize, DEFAULT_RATE, DEFAULT_TOKEN_MS};
@@ -28,6 +28,7 @@ Pemakaian:\n\
   cstlr kg import <db.sqlite> <fakta.txt>\n\
   cstlr kg query <db.sqlite> [--subject <s>] [--predicate <p>]\n\
   cstlr kg count <db.sqlite>\n\
+  cstlr kg verify <db.sqlite>\n\
   cstlr tlr analyze <berkas.tsv> [--z-min <f>] [--k <n>] [--lambda0 <f>] [--lambda1 <f>] [--gamma <f>] [--sigma <f>] [--min-tokens <n>] [--min-ttr <f>] [--min-entropy <f>]\n\
   cstlr datalog <program.dl> [--derived]\n\
   cstlr tlr to-kg <berkas.tsv> <db.sqlite> --source <s> --time <t> [opsi ambang]\n\
@@ -169,7 +170,7 @@ fn cmd_verify_trace(args: &[String]) -> ExitCode {
 
 fn cmd_kg(args: &[String]) -> ExitCode {
     if args.is_empty() {
-        return fail("kg butuh subperintah: init|add|import|query|count", 2);
+        return fail("kg butuh subperintah: init|add|import|query|count|verify", 2);
     }
     match args[0].as_str() {
         "init" => {
@@ -318,6 +319,7 @@ fn cmd_kg(args: &[String]) -> ExitCode {
                 Err(e) => fail(&e, 1),
             }
         }
+        "verify" => cmd_kg_verify(&args[1..]),
         other => fail(&format!("subperintah kg tidak dikenal: {}", other), 2),
     }
 }
@@ -567,6 +569,34 @@ fn cmd_tlr(args: &[String]) -> ExitCode {
             ExitCode::SUCCESS
         }
         Err(e) => fail(&e, 1),
+    }
+}
+
+fn cmd_kg_verify(args: &[String]) -> ExitCode {
+    if args.len() != 1 {
+        return fail("kg verify butuh <db.sqlite>", 2);
+    }
+    let kg = match Kg::open(&args[0]) {
+        Ok(k) => k,
+        Err(e) => return fail(&e, 1),
+    };
+    let facts = match kg.query(None, None) {
+        Ok(f) => f,
+        Err(e) => return fail(&e, 1),
+    };
+    let bad = verify_fact_hashes(&facts);
+    if bad.is_empty() {
+        println!("KG_VERIFY_OK facts={}", facts.len());
+        ExitCode::SUCCESS
+    } else {
+        for (fact, expected) in &bad {
+            println!(
+                "KG_TAMPERED subject={} predicate={} object={} stored={} expected={}",
+                fact.subject, fact.predicate, fact.object, fact.evidence_hash, expected
+            );
+        }
+        println!("KG_VERIFY_FAIL facts={} tampered={}", facts.len(), bad.len());
+        ExitCode::from(1)
     }
 }
 

@@ -126,6 +126,17 @@ pub struct Kg {
     db: *mut Sqlite3,
 }
 
+pub fn verify_fact_hashes(facts: &[Fact]) -> Vec<(Fact, String)> {
+    let mut bad = Vec::new();
+    for fact in facts {
+        let expected = fact_evidence_hash(&fact.subject, &fact.predicate, &fact.object, &fact.source, &fact.time);
+        if expected != fact.evidence_hash {
+            bad.push((fact.clone(), expected));
+        }
+    }
+    bad
+}
+
 impl Kg {
     pub fn open(path: &str) -> Result<Self, String> {
         let c_path = CString::new(path).map_err(|_| "path mengandung NUL".to_string())?;
@@ -381,6 +392,22 @@ mod tests {
         assert_eq!(kg.query(Some("b"), None).unwrap().len(), 1);
         drop(kg);
         let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn verify_fact_hashes_detects_tamper() {
+        let mut good = Fact::new("a", "p", "x", "s", "t");
+        let mut tampered_obj = good.clone();
+        tampered_obj.object = "y".to_string();
+        let mut tampered_hash = good.clone();
+        tampered_hash.evidence_hash = "0".repeat(64);
+        assert!(verify_fact_hashes(&[good.clone()]).is_empty());
+        let bad = verify_fact_hashes(&[good.clone(), tampered_obj, tampered_hash]);
+        assert_eq!(bad.len(), 2);
+        assert_eq!(bad[0].0.object, "y");
+        assert_eq!(bad[0].1, fact_evidence_hash("a", "p", "y", "s", "t"));
+        good.evidence_hash = fact_evidence_hash("a", "p", "x", "s", "t");
+        assert!(verify_fact_hashes(&[good]).is_empty());
     }
 
     #[test]

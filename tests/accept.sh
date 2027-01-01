@@ -590,6 +590,47 @@ RC=$?
 set -e
 check_exit "frame berkas hilang exit 1" "1" "$RC"
 
+# 17. Verifikasi integritas KG (kg verify)
+OUT="$("$BIN" kg verify "$TMP/tlrkg.db")"
+check_contains "kg verify bersih" "KG_VERIFY_OK facts=45" "$OUT"
+"$BIN" kg init "$TMP/verify_empty.db" >/dev/null
+OUT="$("$BIN" kg verify "$TMP/verify_empty.db")"
+check_contains "kg verify kosong" "KG_VERIFY_OK facts=0" "$OUT"
+cp "$TMP/tlrkg.db" "$TMP/verify_tamper_obj.db"
+python3 - "$TMP/verify_tamper_obj.db" <<'PY'
+import sqlite3, sys
+conn = sqlite3.connect(sys.argv[1])
+conn.execute("UPDATE facts SET object='diubah' WHERE subject='beras' AND predicate='tlr_text'")
+conn.commit()
+conn.close()
+PY
+set +e
+OUT="$("$BIN" kg verify "$TMP/verify_tamper_obj.db" 2>&1)"
+RC=$?
+set -e
+check_exit "kg verify tamper objek exit 1" "1" "$RC"
+check_contains "kg verify tamper objek baris" "KG_TAMPERED subject=beras predicate=tlr_text object=diubah stored=" "$OUT"
+check_contains "kg verify tamper objek ringkasan" "KG_VERIFY_FAIL facts=45 tampered=1" "$OUT"
+cp "$TMP/tlrkg.db" "$TMP/verify_tamper_hash.db"
+python3 - "$TMP/verify_tamper_hash.db" <<'PY'
+import sqlite3, sys
+conn = sqlite3.connect(sys.argv[1])
+conn.execute("UPDATE facts SET evidence_hash=replace(hex(zeroblob(32)),'','') WHERE subject='sepi' AND predicate='tlr_text'")
+conn.commit()
+conn.close()
+PY
+set +e
+OUT="$("$BIN" kg verify "$TMP/verify_tamper_hash.db" 2>&1)"
+RC=$?
+set -e
+check_exit "kg verify tamper hash exit 1" "1" "$RC"
+check_contains "kg verify tamper hash ringkasan" "KG_VERIFY_FAIL facts=45 tampered=1" "$OUT"
+set +e
+OUT="$("$BIN" kg verify 2>&1)"
+RC=$?
+set -e
+check_exit "kg verify tanpa db exit 2" "2" "$RC"
+
 echo "RINGKASAN: $PASS lulus, $FAIL gagal"
 if [ "$FAIL" -ne 0 ]; then
   exit 1

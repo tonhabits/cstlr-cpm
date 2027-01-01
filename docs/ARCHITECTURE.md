@@ -122,6 +122,7 @@ Penolakan mencantumkan alasan deterministik (`terlalu pendek`, `ttr rendah`, `en
 | `kg import <db> <f>` | `KG_IMPORT added=N existed=M` |
 | `kg query <db> [opsi]` | baris fakta + `KG_QUERY rows=N` |
 | `kg count <db>` | `KG_COUNT n=N` |
+| `kg verify <db>` | `KG_VERIFY_OK facts=N` atau baris `KG_TAMPERED subject=… predicate=… object=… stored=<hash> expected=<hash>` + `KG_VERIFY_FAIL facts=N tampered=M` (exit 1) |
 | `tlr analyze <f.tsv> [opsi]` | JSON kanonik per keyword |
 | `tlr to-kg <f.tsv> <db> --source <s> --time <t> [opsi]` | `TLR_KG facts=N added=X existed=Y` |
 | `datalog <program.dl> [--derived]` | fakta `pred(a, b).` + `DATALOG_OK facts=N derived=M strata=K` |
@@ -152,7 +153,7 @@ Kode keluar: 0 sukses, 1 galat runtime/verifikasi, 2 galat pemakaian. Galat runt
 - Sprint 2 (selesai, v0.3.0): CSP solver deterministik (`cstlr-cs`) + CPM CFG engine deterministik ber-seed (`cstlr-cpm`) + integrasi KG→CFG provenance (`cfg derive-kg`) + sintesis AV prosedural (`av synth`) + integrasi KG→TLR (`tlr kg-load`/`analyze-kg`), 63 unit test + 175 cek acceptance, rilis biner Linux/Windows.
 - Sprint 3 (selesai, v0.4.0): HTTP lokal `cstlr serve` (`/health`, `/kg/count`, `/kg/query`, `/tlr/analyze`) + benchmark deterministik `scripts/benchmark_cstlr.sh` (10 tugas / 12 assertion) + `fixtures/csp_bench.csp`, 66 unit test + 194 cek acceptance, rilis biner Linux/Windows.
 - Sprint 4 (selesai, v0.5.0): CFG ber-grounding KG (`cfg derive-grounded`) + grafis prosedural (`av frame`) + benchmark 12 tugas / 16 assertion, 72 unit test + 221 cek acceptance, rilis biner Linux/Windows.
-- Sprint 5 (berjalan, v0.6.0): benchmark data nyata World Bank `IT.NET.BBND.P2` (`scripts/benchmark_realdata.sh` + `fixtures/worldbank_broadband_2019_2023_2dp.txt`, selesai); perluasan menyusul.
+- Sprint 5 (berjalan, v0.6.0): benchmark data nyata World Bank `IT.NET.BBND.P2` (`scripts/benchmark_realdata.sh` + `fixtures/worldbank_broadband_2019_2023_2dp.txt`, selesai) + verifikasi integritas KG (`kg verify`, selesai); perluasan menyusul.
 
 ## 8. Datalog (`cstlr-datalog`)
 
@@ -260,3 +261,7 @@ Benchmark tetap 12 tugas / 16 assertion yang mengikat keluaran kunci setiap engi
 ## 17. Benchmark data nyata (`scripts/benchmark_realdata.sh`)
 
 Benchmark jalur data nyata memakai dataset World Bank **IT.NET.BBND.P2** (fixed broadband subscriptions per 100 people, 2019–2023, 2 desimal, `lastupdated 2026-12-16`): `fixtures/worldbank_broadband_2019_2023_2dp.txt` (10 negara × 5 tahun = 50 baris, FAKTA — salinan identik dataset red-bean-1). Skrip meng-ingest 50 fakta `negara | broadband_pct_2dp | tahun:nilai | worldbank-IT.NET.BBND.P2 | 2026-12-16` ke KG, lalu memverifikasi 11 assertion: `KG_COUNT n=50`; query Indonesia 5 baris + `2023:4.82`; Nigeria `2019:0.04`; United Kingdom 5 baris; `JSONL_EXPORT facts=50`; ekspor deterministik (`cmp`); sha256 ekspor `643f706b…424a3`; `JSONL_IMPORT facts=50 added=50 existed=0`; impor ulang `added=0 existed=50`. Keluaran `BENCH_REALDATA <nama> OK`, `REALDATA_RINGKASAN: 11 lulus, 0 gagal`, `REALDATA_OK facts=50`; dijalankan `scripts/verify.sh`. Detail: [BENCHMARK_REALDATA_V1.md](BENCHMARK_REALDATA_V1.md).
+
+## 18. Verifikasi integritas KG (`kg verify`)
+
+`cstlr kg verify <db.sqlite>` memeriksa setiap fakta di KG: `evidence_hash` tersimpan dibandingkan dengan `fact_evidence_hash(subject, predicate, object, source, time)` (SHA-256 atas 5 field dipisah `0x1f`). Semua cocok → `KG_VERIFY_OK facts=N` (exit 0, termasuk KG kosong `facts=0`). Bila ada yang tidak cocok → satu baris per fakta `KG_TAMPERED subject=… predicate=… object=… stored=<hash tersimpan> expected=<hash hitungan ulang>` lalu `KG_VERIFY_FAIL facts=N tampered=M` (exit 1). Fungsi pustaka `cstlr-core::kg::verify_fact_hashes(&[Fact]) -> Vec<(Fact, String)>`; mendeteksi perubahan objek/subjek/predikat/sumber/waktu maupun hash bukti yang dipalsukan. Fixture `tlr_sample.tsv` (45 fakta via `tlr kg-load`) → `KG_VERIFY_OK facts=45`; uji tamper (UPDATE objek atau evidence_hash via SQLite) → `tampered=1`, exit 1.

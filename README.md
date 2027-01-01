@@ -22,7 +22,7 @@ crates/cstlr-cs     CSP domain-hingga: branch-and-bound + minimal unsat core (de
 crates/cstlr-cpm    CFG engine deterministik ber-seed + pohon turunan (bukti) + provenance KG + sintesis AV prosedural
 crates/cstlr        CLI tunggal `cstlr`
 fixtures/           fixture deterministik (fakta, grounding, TLR, Datalog, JSONL rb1/rb3, CSP, CFG, data nyata World Bank)
-tests/accept.sh     acceptance test CLI (221 cek)
+tests/accept.sh     acceptance test CLI (229 cek)
 scripts/verify.sh   build + unit test + acceptance + benchmark + determinisme
 scripts/benchmark_cstlr.sh benchmark deterministik 12 tugas (lihat docs/BENCHMARK_V1.md)
 scripts/benchmark_realdata.sh benchmark data nyata World Bank IT.NET.BBND.P2 (lihat docs/BENCHMARK_REALDATA_V1.md)
@@ -55,6 +55,7 @@ cstlr kg add <db.sqlite> <subjek> <predikat> <objek> --source <s> --time <t>
 cstlr kg import <db.sqlite> <fakta.txt>
 cstlr kg query <db.sqlite> [--subject <s>] [--predicate <p>]
 cstlr kg count <db.sqlite>
+cstlr kg verify <db.sqlite>
 cstlr tlr analyze <berkas.tsv> [opsi ambang]
 cstlr datalog <program.dl> [--derived]
 cstlr tlr to-kg <berkas.tsv> <db.sqlite> --source <s> --time <t> [opsi ambang]

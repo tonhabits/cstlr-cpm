@@ -3,11 +3,12 @@
 Semua perubahan penting proyek ini dicatat di berkas ini.
 Format mengikuti Keep a Changelog; versi mengikuti Semantic Versioning.
 
-## [Unreleased] — Sprint 5: benchmark data nyata World Bank (`IT.NET.BBND.P2`)
+## [Unreleased] — Sprint 5: benchmark data nyata World Bank (`IT.NET.BBND.P2`) + verifikasi integritas KG (`kg verify`)
 
 ### Added
 
 - Benchmark data nyata `scripts/benchmark_realdata.sh [bin]` + fixture `fixtures/worldbank_broadband_2019_2023_2dp.txt` (data nyata World Bank API `IT.NET.BBND.P2`, fixed broadband per 100 penduduk 2019–2023, 2 desimal, lastupdated 2026-12-16; 10 negara × 5 tahun = 50 baris, salinan identik dataset red-bean-1; FAKTA bukan simulasi): ingest 50 fakta `negara | broadband_pct_2dp | tahun:nilai | worldbank-IT.NET.BBND.P2 | 2026-12-16` ke KG lalu 11 assertion — `KG_COUNT n=50`, query Indonesia 5 baris + `2023:4.82`, Nigeria `2019:0.04`, United Kingdom 5 baris, `JSONL_EXPORT facts=50`, ekspor deterministik `cmp`, sha256 ekspor `643f706b…424a3`, `JSONL_IMPORT facts=50 added=50 existed=0`, impor ulang `added=0 existed=50`; keluaran `REALDATA_RINGKASAN: 11 lulus, 0 gagal` + `REALDATA_OK facts=50`, dijalankan juga oleh `scripts/verify.sh`; docs `docs/BENCHMARK_REALDATA_V1.md`, ARCHITECTURE §7/§17, README.
+- Verifikasi integritas KG (`cstlr-core::kg::verify_fact_hashes` + CLI `cstlr kg verify <db.sqlite>`): hitung ulang `evidence_hash` setiap fakta dan bandingkan dengan yang tersimpan → `KG_VERIFY_OK facts=N` (exit 0, termasuk KG kosong) atau baris `KG_TAMPERED subject=… predicate=… object=… stored=<hash> expected=<hash>` + `KG_VERIFY_FAIL facts=N tampered=M` (exit 1); mendeteksi perubahan field maupun hash bukti palsu. 1 unit test `cstlr-core` baru (total 73) + 8 cek acceptance baru (total 229 cek, termasuk tamper via SQLite); docs ARCHITECTURE §5/§18, README.
 
 ## [0.5.0] - 2027-01-01 — Sprint 4: CFG ber-grounding KG (`cfg derive-grounded`) + grafis prosedural (`av frame`) + benchmark 12 tugas
 
