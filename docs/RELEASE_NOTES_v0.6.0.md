@@ -20,7 +20,10 @@ Sprint 5 menambah dukungan **real-world test** berdata nyata (World Bank `IT.NET
 - `bash tests/accept.sh target/release/cstlr` diulang 3x: 3/3 `RINGKASAN: 229 lulus, 0 gagal`.
 - `python3 scripts/ltc_gate.py`: OK (profil red-bean, freepi dilarang).
 - CI GitHub Actions: `verify` success, `ltc-acceptance` success.
-- Smoke rilis dari arsip terunduh: dicatat pada pembaruan rilis setelah aset `cstlr-v0.6.0-*` terunggah dan diuji (sha256sum -c, sidecar, `version` → `cstlr 0.6.0`, perintah Sprint 2–5 + `serve` dari biner arsip).
+- GitHub Release `v0.6.0` (tag di main `edcb9eb`): `release-binaries` run 53151541285 **success** → 4 aset: `cstlr-v0.6.0-linux-x86_64.tar.gz` (491.386 B) + `.sha256`, `cstlr-v0.6.0-windows-x86_64.zip` (1.024.453 B) + `.sha256`.
+- Unduh ke direktori bersih + `sha256sum -c` kedua sidecar: **OK**. Ekstrak: Linux `cstlr` 1.042.080 B; Windows `cstlr.exe` 895.488 B PE32+ x86-64 + `sqlite3.dll` 1.149.440 B + `fixtures/` (12 berkas, termasuk dataset World Bank) + README + LICENSE.
+- Smoke dari biner arsip Linux (di direktori arsip): `version` → `cstlr 0.6.0`; `kg import smoke_facts.sqlite fixtures/facts_sample.txt` → `KG_IMPORT added=5 existed=0`; `kg verify smoke_facts.sqlite` → `KG_VERIFY_OK facts=5`; tamper objek via SQLite → exit 1 `KG_VERIFY_FAIL facts=5 tampered=4`; `tlr kg-load` → `TLR_KG_LOAD facts=45 added=45 existed=0`; `kg verify smoke_tlr.sqlite` → `KG_VERIFY_OK facts=45`; `benchmark_cstlr.sh <biner arsip>` → `BENCH_RINGKASAN: 16 lulus, 0 gagal` + `BENCH_OK tasks=12`; `benchmark_realdata.sh <biner arsip>` → `REALDATA_RINGKASAN: 11 lulus, 0 gagal` + `REALDATA_OK facts=50`.
+- Smoke `serve` dari biner arsip (`serve smoke_tlr.sqlite --bind 127.0.0.1:0 --max-requests 3`): `SERVE_LISTEN addr=127.0.0.1:38725`; `GET /health` → `{"status":"ok","service":"cstlr","version":"0.6.0"}`; `GET /tlr/analyze` → `"count":3`; `GET /kg/count` → `{"facts":45}`; `SERVE_DONE requests=3`, exit 0.
 
 ## Catatan
 
