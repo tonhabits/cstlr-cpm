@@ -10,7 +10,7 @@ screenshot/GIF). Status: `[x]` selesai + bukti, `[ ]` belum.
 | --- | --- | --- | --- |
 | Q1 | Satu biner `cstlr` std-only tanpa crate eksternal; build tanpa jaringan | [x] | `cargo build --release --locked`; `Cargo.toml` tanpa dependensi eksternal; KG via FFI `libsqlite3` sistem |
 | Q2 | Proof trace berantai SHA-256 byte-identik lintas-run | [x] | `cstlr trace-demo`, unit test SHA-256 vs vektor NIST; `scripts/verify.sh` determinisme `DETERMINISME_OK` |
-| Q3 | Knowledge graph SQLite: import/export JSONL, query, hitung, roundtrip deterministik | [x] | `kg import`, `kg export`, `kg query`, `kg count`; `JSONL_EXPORT` + `cmp` di benchmark realdata |
+| Q3 | Knowledge graph SQLite: import/export JSONL, query, hitung, roundtrip deterministik | [x] | `kg import`, `jsonl export`, `kg query`, `kg count`; `JSONL_EXPORT` + `cmp` di benchmark realdata |
 | Q4 | Integritas KG dapat diverifikasi & tamper terdeteksi | [x] | `cstlr kg verify` → `KG_VERIFY_OK facts=N`; tamper → `KG_VERIFY_FAIL facts=N tampered=M` exit 1; 8 cek acceptance + 1 unit test |
 | Q5 | Validasi sinyal tren TLR (Kleinberg burst, z-score lintas sumber, Shannon entropy + TTR anti-slop) | [x] | `cstlr tlr analyze`, `tlr to-kg`, `tlr kg-load`, `tlr analyze-kg`; acceptance test |
 | Q6 | Datalog semi-naive + negasi terstratifikasi deterministik | [x] | `cstlr datalog`; unit test + acceptance; `fixtures/datalog_*.dl` |
