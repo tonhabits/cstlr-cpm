@@ -1,0 +1,15 @@
+# Benchmark CSP deterministik (CSTLR-CPM CS): penjadwalan 6 konten ke 4 slot + anggaran.
+var a = 1..6
+var b = 1..6
+var c = 1..6
+var d = 1..6
+var slot = 1..4
+var budget = 1..10
+constraint neq a b
+constraint neq b c
+constraint neq c d
+constraint lt a slot
+constraint le slot budget
+constraint lin a + b + c + d <= 14
+constraint lin 2 * slot + budget >= 9
+objective max 3 * a + 2 * b + c + d + slot

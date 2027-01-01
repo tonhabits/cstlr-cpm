@@ -15,6 +15,9 @@ cargo test --workspace --locked
 echo "-- acceptance CLI"
 bash tests/accept.sh target/release/cstlr
 
+echo "-- benchmark deterministik"
+bash scripts/benchmark_cstlr.sh target/release/cstlr
+
 echo "-- determinisme lintas-run"
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/cstlr-verify.XXXXXX")"
 trap 'rm -rf "$TMP"' EXIT

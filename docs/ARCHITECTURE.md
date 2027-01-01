@@ -148,7 +148,7 @@ Kode keluar: 0 sukses, 1 galat runtime/verifikasi, 2 galat pemakaian. Galat runt
 - Sprint 0 (selesai, v0.1.0): fondasi core, TLR, CLI, tes deterministik, LTC gate + CI.
 - Sprint 1 (selesai, v0.2.0): Datalog semi-naive + negasi terstratifikasi, aturan TLR → KG, jembatan JSONL red-bean-1/red-bean-3, 43 unit test + 92 cek acceptance, rilis biner Linux/Windows.
 - Sprint 2 (selesai, v0.3.0): CSP solver deterministik (`cstlr-cs`) + CPM CFG engine deterministik ber-seed (`cstlr-cpm`) + integrasi KG→CFG provenance (`cfg derive-kg`) + sintesis AV prosedural (`av synth`) + integrasi KG→TLR (`tlr kg-load`/`analyze-kg`), 63 unit test + 175 cek acceptance, rilis biner Linux/Windows.
-- Sprint 3 (berjalan, v0.4.0): HTTP lokal `cstlr serve` (selesai); benchmark & perluasan menyusul.
+- Sprint 3 (berjalan, v0.4.0): HTTP lokal `cstlr serve` (selesai) + benchmark deterministik `scripts/benchmark_cstlr.sh` + `fixtures/csp_bench.csp` (selesai); perluasan menyusul.
 
 ## 8. Datalog (`cstlr-datalog`)
 
@@ -245,3 +245,7 @@ Server HTTP/1.1 minimal std-only (`std::net::TcpListener`) untuk mengakses KG da
 - **Protokol**: membaca request line (`METHOD TARGET VERSION`) hingga `\r\n\r\n` (maks 8192 byte), membalas `HTTP/1.1 <status> <reason>`, `Content-Type: application/json`, `Content-Length`, `Connection: close`; `HEAD` mengirim header tanpa body; request line rusak → 400. Tanpa jam/RNG; respons deterministik untuk state KG yang sama.
 - **Kesalahan CLI**: tanpa `<db.sqlite>` atau `--max-requests 0` → exit 2; bind gagal / KG gagal → exit 1.
 - **Tes**: 3 unit test `cstlr` (`parse_request_line`, error, routing) + 15 cek acceptance baru (total 190 cek) yang menjalankan server ephemeral dan mengirim request via `/dev/tcp`.
+
+## 16. Benchmark deterministik (`scripts/benchmark_cstlr.sh`)
+
+Benchmark tetap 10 tugas / 12 assertion yang mengikat keluaran kunci setiap engine (lihat [BENCHMARK_V1.md](BENCHMARK_V1.md)): CSP (`csp_campaign` → `objective=20 nodes=89 backtracks=88`; `fixtures/csp_bench.csp` 6 variabel/7 constraint → `objective=30 nodes=314 backtracks=313`, `a=3`; `csp_unsat` → `core=c1,c2`), Datalog (`facts=26 derived=19 strata=2`), CFG (`text_sha256=bd73b03c…`), provenance KG (`facts=10`), AV (`wav_sha256=63bf7408…`, `bytes=12844`), TLR KG (`facts=45`, `analyze-kg` sha256 `39b37d79…`), round-trip JSONL (`facts=18`). Skrip mencetak `BENCH <nama> OK`, `BENCH_RINGKASAN: N lulus, M gagal`, `BENCH_OK tasks=10` dan dijalankan `scripts/verify.sh`; tanpa jam/RNG/jaringan — waktu dinding hanya informasional.
