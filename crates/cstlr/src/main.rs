@@ -7,6 +7,8 @@ use cstlr_cpm::{derive, parse_cfg, provenance_facts, render_tree, start_symbol};
 use cstlr_cs::{parse_csp, solve, Status};
 use cstlr_datalog::{evaluate, parse_program};
 use cstlr_tlr::{analyze, inputs_to_kg_facts, kg_facts_to_inputs, parse_tsv, results_to_kg_facts, AnalyzeParams};
+mod serve;
+
 use std::process::ExitCode;
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -31,6 +33,7 @@ Pemakaian:\n\
   cstlr tlr to-kg <berkas.tsv> <db.sqlite> --source <s> --time <t> [opsi ambang]\n\
   cstlr tlr kg-load <berkas.tsv> <db.sqlite> --source <s> --time <t>\n\
   cstlr tlr analyze-kg <db.sqlite> [opsi ambang]\n\
+  cstlr serve <db.sqlite> [--bind <addr:port>] [--max-requests <n>]\n\
   cstlr jsonl export <db.sqlite> [--out <berkas.jsonl>] [--subject <s>] [--predicate <p>]\n\
   cstlr jsonl import <db.sqlite> <berkas.jsonl> [--format cstlr|rb1|rb3] [--source <s>] [--time <t>]\n\
   cstlr cs solve <berkas.csp>\n\
@@ -1168,6 +1171,47 @@ fn cmd_av(args: &[String]) -> ExitCode {
     }
 }
 
+fn cmd_serve(args: &[String]) -> ExitCode {
+    let mut db: Option<String> = None;
+    let mut bind = "127.0.0.1:8080".to_string();
+    let mut max_requests: Option<u64> = None;
+    let mut i = 0;
+    while i < args.len() {
+        match args[i].as_str() {
+            "--bind" => match need_arg(args, &mut i, "--bind") {
+                Ok(v) => bind = v,
+                Err(e) => return fail(&e, 2),
+            },
+            "--max-requests" => match need_arg(args, &mut i, "--max-requests") {
+                Ok(v) => match v.parse::<u64>() {
+                    Ok(n) if n > 0 => max_requests = Some(n),
+                    _ => return fail(&format!("max-requests tidak valid: {:?}", v), 2),
+                },
+                Err(e) => return fail(&e, 2),
+            },
+            other => {
+                if other.starts_with("--") {
+                    return fail(&format!("opsi tidak dikenal untuk serve: {}", other), 2);
+                }
+                if db.is_none() {
+                    db = Some(other.to_string());
+                } else {
+                    return fail("serve butuh satu <db.sqlite>", 2);
+                }
+            }
+        }
+        i += 1;
+    }
+    let db = match db {
+        Some(d) => d,
+        None => return fail("serve butuh <db.sqlite>", 2),
+    };
+    match serve::serve(&db, &bind, VERSION, max_requests) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(e) => fail(&e, 1),
+    }
+}
+
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.is_empty() {
@@ -1209,6 +1253,7 @@ fn main() -> ExitCode {
         "cs" => cmd_cs(&args[1..]),
         "cfg" => cmd_cfg(&args[1..]),
         "av" => cmd_av(&args[1..]),
+        "serve" => cmd_serve(&args[1..]),
         other => fail(&format!("perintah tidak dikenal: {} (pakai --help)", other), 2),
     }
 }

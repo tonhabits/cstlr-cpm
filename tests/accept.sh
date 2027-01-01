@@ -460,6 +460,57 @@ RC=$?
 set -e
 check_exit "tlr kg-load berkas hilang exit 1" "1" "$RC"
 
+# 14. HTTP lokal (serve)
+"$BIN" kg init "$TMP/serve.db" >/dev/null
+"$BIN" tlr kg-load fixtures/tlr_sample.tsv "$TMP/serve.db" --source cstlr-fixture --time 2027-01-01T00:00:00Z >/dev/null
+"$BIN" serve "$TMP/serve.db" --bind 127.0.0.1:0 --max-requests 6 > "$TMP/serve.out" 2> "$TMP/serve.err" &
+SRV_PID=$!
+for _ in $(seq 1 100); do
+  if grep -q '^SERVE_LISTEN addr=' "$TMP/serve.out" 2>/dev/null; then break; fi
+  sleep 0.05
+done
+ADDR="$(sed -n 's/^SERVE_LISTEN addr=\([^ ]*\).*/\1/p' "$TMP/serve.out")"
+SERVE_HOST="${ADDR%:*}"
+SERVE_PORT="${ADDR#*:}"
+if [ -n "$ADDR" ] && [ "$SERVE_HOST" != "$ADDR" ]; then ok "serve listen addr"; else bad "serve listen addr (addr=$ADDR)"; fi
+http_get() {
+  local path="$1"
+  exec 3<>"/dev/tcp/$SERVE_HOST/$SERVE_PORT" || return 1
+  printf 'GET %s HTTP/1.1\r\nHost: %s\r\nConnection: close\r\n\r\n' "$path" "$ADDR" >&3
+  cat <&3
+  exec 3<&- 3>&-
+}
+OUT="$(http_get /health 2>&1 || true)"
+check_contains "serve health status" "HTTP/1.1 200 OK" "$OUT"
+check_contains "serve health body" '{"status":"ok","service":"cstlr","version":"0.3.0"}' "$OUT"
+OUT="$(http_get /kg/count 2>&1 || true)"
+check_contains "serve kg count" '{"facts":45}' "$OUT"
+OUT="$(http_get "/kg/query?predicate=tlr_text&subject=beras" 2>&1 || true)"
+check_contains "serve query count" '"count":1' "$OUT"
+check_contains "serve query object" '"object":"harga beras naik di pasar tradisional jakarta' "$OUT"
+OUT="$(http_get "/kg/query?predicate=tlr_text" 2>&1 || true)"
+check_contains "serve query 3 teks" '"count":3' "$OUT"
+OUT="$(http_get "/kg/query?bad=1" 2>&1 || true)"
+check_contains "serve param asing 400" "HTTP/1.1 400 Bad Request" "$OUT"
+check_contains "serve param asing pesan" "parameter tidak dikenal: bad" "$OUT"
+OUT="$(http_get /nope 2>&1 || true)"
+check_contains "serve 404" "HTTP/1.1 404 Not Found" "$OUT"
+check_contains "serve 404 body" '{"error":"not found"}' "$OUT"
+wait "$SRV_PID" 2>/dev/null || true
+OUT="$(cat "$TMP/serve.out")"
+check_contains "serve selesai 6 request" "SERVE_DONE requests=6" "$OUT"
+check_contains "serve log request" "SERVE_REQ 200 GET /health HTTP/1.1" "$OUT"
+set +e
+OUT="$("$BIN" serve 2>&1)"
+RC=$?
+set -e
+check_exit "serve tanpa db exit 2" "2" "$RC"
+set +e
+OUT="$("$BIN" serve "$TMP/serve.db" --max-requests 0 2>&1)"
+RC=$?
+set -e
+check_exit "serve max-requests 0 exit 2" "2" "$RC"
+
 echo "RINGKASAN: $PASS lulus, $FAIL gagal"
 if [ "$FAIL" -ne 0 ]; then
   exit 1

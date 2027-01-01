@@ -22,7 +22,7 @@ crates/cstlr-cs     CSP domain-hingga: branch-and-bound + minimal unsat core (de
 crates/cstlr-cpm    CFG engine deterministik ber-seed + pohon turunan (bukti) + provenance KG + sintesis AV prosedural
 crates/cstlr        CLI tunggal `cstlr`
 fixtures/           fixture deterministik (fakta, TLR, Datalog, JSONL rb1/rb3, CSP, CFG)
-tests/accept.sh     acceptance test CLI (175 cek)
+tests/accept.sh     acceptance test CLI (190 cek)
 scripts/verify.sh   build + unit test + acceptance + determinisme
 scripts/ltc_gate.py pre-commit gate LTC (profile red-bean)
 ltc/                vendored LTC (Zona A/B, standalone acceptance test)
@@ -64,6 +64,7 @@ cstlr cfg derive-kg <db.sqlite> <berkas.cfg> --source <s> --time <t> [opsi deriv
 cstlr av synth <berkas.cfg> [--start <SYM>] [--seed <n>] [--out <berkas.wav>] [--sample-rate <n>] [--token-ms <n>]
 cstlr tlr kg-load <berkas.tsv> <db.sqlite> --source <s> --time <t>
 cstlr tlr analyze-kg <db.sqlite> [opsi ambang]
+cstlr serve <db.sqlite> [--bind <addr:port>] [--max-requests <n>]
 ```
 
 Contoh:
@@ -104,6 +105,9 @@ cstlr av synth fixtures/grammar_campaign.cfg --start CAPTION --seed 7 --out /tmp
 cstlr tlr kg-load fixtures/tlr_sample.tsv /tmp/tlrkg.sqlite --source cstlr --time 2027-01-01
 # TLR_KG_LOAD facts=45 added=45 existed=0
 cstlr tlr analyze-kg /tmp/tlrkg.sqlite
+
+cstlr serve /tmp/tlrkg.sqlite --bind 127.0.0.1:8080
+# SERVE_LISTEN addr=127.0.0.1:8080 db=/tmp/tlrkg.sqlite
 ```
 
 Format keluaran dan rumus lengkap ada di [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).

@@ -3,6 +3,12 @@
 Semua perubahan penting proyek ini dicatat di berkas ini.
 Format mengikuti Keep a Changelog; versi mengikuti Semantic Versioning.
 
+## [Unreleased] — Sprint 3: HTTP lokal (`cstlr serve`)
+
+### Added
+
+- Server HTTP/1.1 lokal std-only (`crates/cstlr/src/serve.rs` + CLI `cstlr serve <db.sqlite> [--bind <addr:port>] [--max-requests <n>]`, default `127.0.0.1:8080`): endpoint `GET /health` (`{"status":"ok","service":"cstlr","version":"0.3.0"}`), `GET /kg/count` (`{"facts":N}`), `GET /kg/query[?subject=<s>&predicate=<p>]` (`{"count":N,"facts":[...]}`); path tak dikenal → 404, method non-GET pada path dikenal → 405, parameter asing → 400, request line rusak → 400; mencetak `SERVE_LISTEN addr=<ip:port> db=<path>`, `SERVE_REQ <status> <request line>`, `SERVE_DONE requests=N`. Tanpa crate eksternal (tanpa axum/hyper), tanpa jam/RNG. 3 unit test `cstlr` baru (total 66) + 15 cek acceptance baru (total 190 cek); docs ARCHITECTURE §5/§7/§15, README.
+
 ## [0.3.0] - 2027-01-01 — Sprint 2: CSP solver deterministik (cstlr-cs) + CPM CFG engine (cstlr-cpm) + provenance KG + sintesis AV + KG→TLR
 
 ### Added

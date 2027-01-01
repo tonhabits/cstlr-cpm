@@ -133,6 +133,7 @@ Penolakan mencantumkan alasan deterministik (`terlalu pendek`, `ttr rendah`, `en
 | `av synth <berkas.cfg> [--start <SYM>] [--seed <n>] [--out <berkas.wav>] [--sample-rate <n>] [--token-ms <n>] [--max-depth <n>] [--max-steps <n>]` | `AV_TEXT <teks>` + `AV_SYNTH tokens=N samples=S rate=R token_ms=M duration_ms=D wav_sha256=<hash>` (+ `AV_WRITTEN path=<f> bytes=B`) |
 | `tlr kg-load <berkas.tsv> <db.sqlite> --source <s> --time <t>` | `TLR_KG_LOAD facts=N added=X existed=Y` |
 | `tlr analyze-kg <db.sqlite> [opsi ambang]` | JSON kanonik `TrendResult` per keyword (identik dengan `tlr analyze <berkas.tsv>`) |
+| `serve <db.sqlite> [--bind <addr:port>] [--max-requests <n>]` | `SERVE_LISTEN addr=<ip:port> db=<path>`, log `SERVE_REQ <status> <request line>`, `SERVE_DONE requests=N`; endpoint `GET /health`, `/kg/count`, `/kg/query?subject=&predicate=` |
 
 Kode keluar: 0 sukses, 1 galat runtime/verifikasi, 2 galat pemakaian. Galat runtime ke stderr dengan prefiks `CSTLR ERROR:` (atau `TRACE_INVALID:` untuk verifikasi trace).
 
@@ -147,6 +148,7 @@ Kode keluar: 0 sukses, 1 galat runtime/verifikasi, 2 galat pemakaian. Galat runt
 - Sprint 0 (selesai, v0.1.0): fondasi core, TLR, CLI, tes deterministik, LTC gate + CI.
 - Sprint 1 (selesai, v0.2.0): Datalog semi-naive + negasi terstratifikasi, aturan TLR → KG, jembatan JSONL red-bean-1/red-bean-3, 43 unit test + 92 cek acceptance, rilis biner Linux/Windows.
 - Sprint 2 (selesai, v0.3.0): CSP solver deterministik (`cstlr-cs`) + CPM CFG engine deterministik ber-seed (`cstlr-cpm`) + integrasi KG→CFG provenance (`cfg derive-kg`) + sintesis AV prosedural (`av synth`) + integrasi KG→TLR (`tlr kg-load`/`analyze-kg`), 63 unit test + 175 cek acceptance, rilis biner Linux/Windows.
+- Sprint 3 (berjalan, v0.4.0): HTTP lokal `cstlr serve` (selesai); benchmark & perluasan menyusul.
 
 ## 8. Datalog (`cstlr-datalog`)
 
@@ -229,3 +231,17 @@ Input pipeline TLR (sampel jendela + token teks) dapat disimpan sebagai fakta KG
 - **`cstlr tlr kg-load <berkas.tsv> <db.sqlite> --source <s> --time <t>`**: mem-parse TSV (validator sama dengan `tlr analyze`) lalu mengimpor fakta `tlr_sample`/`tlr_text` transaksional-idempoten → `TLR_KG_LOAD facts=N added=X existed=Y`. Fixture `fixtures/tlr_sample.tsv` → 45 fakta (42 sampel + 3 teks).
 - **`cstlr tlr analyze-kg <db.sqlite> [opsi ambang]`**: membaca fakta `tlr_sample`/`tlr_text` dari KG, mengelompokkan per subjek (urut alfabetis), mengurutkan sampel per `(window, source)`, menjalankan pipeline `analyze` yang sama, dan mencetak JSON kanonik per keyword — byte-identik dengan `tlr analyze fixtures/tlr_sample.tsv` (termasuk dengan opsi `--k`, `--z-min`, dst.). KG kosong atau objek rusak → `TLR_KG_INVALID: ...` (exit 2); berkas hilang exit 1.
 - **Fixture**: round-trip `tlr kg-load` → `tlr analyze-kg` pada `fixtures/tlr_sample.tsv` menghasilkan 3 baris JSON identik dengan `tlr analyze`; unit test `cstlr-tlr` (3 baru, total 63 unit workspace) dan 16 cek acceptance baru (total 175 cek).
+
+## 15. HTTP lokal (`cstlr serve`)
+
+Server HTTP/1.1 minimal std-only (`std::net::TcpListener`) untuk mengakses KG dan status secara lokal tanpa dependensi eksternal (tanpa axum/hyper).
+
+- **Pemakaian**: `cstlr serve <db.sqlite> [--bind <addr:port>] [--max-requests <n>]`; default bind `127.0.0.1:8080`. Setelah bind, mencetak `SERVE_LISTEN addr=<ip:port> db=<path>` (port 0 → port ephemeral yang diberikan OS), lalu per koneksi `SERVE_REQ <status> <request line>` (atau `SERVE_REQ_ERR ...`), dan `SERVE_DONE requests=N` saat berhenti (`--max-requests` untuk pengujian/terminasi deterministik).
+- **Endpoint (GET saja)**:
+  - `/health` → `{"status":"ok","service":"cstlr","version":"0.3.0"}`.
+  - `/kg/count` → `{"facts":N}`.
+  - `/kg/query[?subject=<s>&predicate=<p>]` → `{"count":N,"facts":[{subject,predicate,object,source,time,evidence_hash},...]}` terurut sesuai `kg query`; parameter asing → 400 `{"error":"parameter tidak dikenal: ..."}`.
+  - Path lain → 404 `{"error":"not found"}`; method selain GET pada path dikenal → 405 `{"error":"method not allowed"}`.
+- **Protokol**: membaca request line (`METHOD TARGET VERSION`) hingga `\r\n\r\n` (maks 8192 byte), membalas `HTTP/1.1 <status> <reason>`, `Content-Type: application/json`, `Content-Length`, `Connection: close`; `HEAD` mengirim header tanpa body; request line rusak → 400. Tanpa jam/RNG; respons deterministik untuk state KG yang sama.
+- **Kesalahan CLI**: tanpa `<db.sqlite>` atau `--max-requests 0` → exit 2; bind gagal / KG gagal → exit 1.
+- **Tes**: 3 unit test `cstlr` (`parse_request_line`, error, routing) + 15 cek acceptance baru (total 190 cek) yang menjalankan server ephemeral dan mengirim request via `/dev/tcp`.
