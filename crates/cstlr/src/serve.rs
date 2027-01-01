@@ -1,5 +1,6 @@
 use cstlr_core::kg::Kg;
 use cstlr_core::trace::json_escape;
+use cstlr_tlr::{analyze, kg_facts_to_inputs, AnalyzeParams};
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
 
@@ -55,7 +56,7 @@ fn fact_json(fact: &cstlr_core::Fact) -> String {
 }
 
 pub fn route(kg: &Kg, version: &str, req: &Request) -> (u16, String) {
-    let allowed = matches!(req.path.as_str(), "/health" | "/kg/count" | "/kg/query");
+    let allowed = matches!(req.path.as_str(), "/health" | "/kg/count" | "/kg/query" | "/tlr/analyze");
     if !allowed {
         return (404, "{\"error\":\"not found\"}".to_string());
     }
@@ -71,7 +72,7 @@ pub fn route(kg: &Kg, version: &str, req: &Request) -> (u16, String) {
             Ok(n) => (200, format!("{{\"facts\":{}}}", n)),
             Err(e) => (500, format!("{{\"error\":{}}}", json_escape(&e))),
         },
-        _ => {
+        "/kg/query" => {
             let mut subject: Option<&str> = None;
             let mut predicate: Option<&str> = None;
             for (k, v) in &req.query {
@@ -88,6 +89,31 @@ pub fn route(kg: &Kg, version: &str, req: &Request) -> (u16, String) {
                 }
                 Err(e) => (500, format!("{{\"error\":{}}}", json_escape(&e))),
             }
+        }
+        _ => {
+            if let Some((k, _)) = req.query.first() {
+                return (400, format!("{{\"error\":{}}}", json_escape(&format!("parameter tidak dikenal: {}", k))));
+            }
+            let mut facts = Vec::new();
+            for predicate in cstlr_tlr::TLR_KG_INPUT_PREDICATES {
+                match kg.query(None, Some(predicate)) {
+                    Ok(mut rows) => facts.append(&mut rows),
+                    Err(e) => return (500, format!("{{\"error\":{}}}", json_escape(&e))),
+                }
+            }
+            let inputs = match kg_facts_to_inputs(&facts) {
+                Ok(v) => v,
+                Err(e) => return (500, format!("{{\"error\":{}}}", json_escape(&e))),
+            };
+            let params = AnalyzeParams::default();
+            let mut items = Vec::new();
+            for input in &inputs {
+                match analyze(input, &params) {
+                    Ok(r) => items.push(r.canonical_json()),
+                    Err(e) => return (500, format!("{{\"error\":{}}}", json_escape(&e))),
+                }
+            }
+            (200, format!("{{\"count\":{},\"results\":[{}]}}", items.len(), items.join(",")))
         }
     }
 }
@@ -212,6 +238,12 @@ mod tests {
         assert_eq!(st, 200);
         assert_eq!(body, "{\"facts\":0}");
         let req = parse_request_line("GET /kg/query?bad=1 HTTP/1.1").expect("parse");
+        assert_eq!(route(&kg, "0.3.0", &req).0, 400);
+        let req = parse_request_line("GET /tlr/analyze HTTP/1.1").expect("parse");
+        let (st, body) = route(&kg, "0.3.0", &req);
+        assert_eq!(st, 200);
+        assert_eq!(body, "{\"count\":0,\"results\":[]}");
+        let req = parse_request_line("GET /tlr/analyze?x=1 HTTP/1.1").expect("parse");
         assert_eq!(route(&kg, "0.3.0", &req).0, 400);
         let _ = std::fs::remove_dir_all(&dir);
     }

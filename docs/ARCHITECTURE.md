@@ -133,7 +133,7 @@ Penolakan mencantumkan alasan deterministik (`terlalu pendek`, `ttr rendah`, `en
 | `av synth <berkas.cfg> [--start <SYM>] [--seed <n>] [--out <berkas.wav>] [--sample-rate <n>] [--token-ms <n>] [--max-depth <n>] [--max-steps <n>]` | `AV_TEXT <teks>` + `AV_SYNTH tokens=N samples=S rate=R token_ms=M duration_ms=D wav_sha256=<hash>` (+ `AV_WRITTEN path=<f> bytes=B`) |
 | `tlr kg-load <berkas.tsv> <db.sqlite> --source <s> --time <t>` | `TLR_KG_LOAD facts=N added=X existed=Y` |
 | `tlr analyze-kg <db.sqlite> [opsi ambang]` | JSON kanonik `TrendResult` per keyword (identik dengan `tlr analyze <berkas.tsv>`) |
-| `serve <db.sqlite> [--bind <addr:port>] [--max-requests <n>]` | `SERVE_LISTEN addr=<ip:port> db=<path>`, log `SERVE_REQ <status> <request line>`, `SERVE_DONE requests=N`; endpoint `GET /health`, `/kg/count`, `/kg/query?subject=&predicate=` |
+| `serve <db.sqlite> [--bind <addr:port>] [--max-requests <n>]` | `SERVE_LISTEN addr=<ip:port> db=<path>`, log `SERVE_REQ <status> <request line>`, `SERVE_DONE requests=N`; endpoint `GET /health`, `/kg/count`, `/kg/query?subject=&predicate=`, `/tlr/analyze` |
 
 Kode keluar: 0 sukses, 1 galat runtime/verifikasi, 2 galat pemakaian. Galat runtime ke stderr dengan prefiks `CSTLR ERROR:` (atau `TRACE_INVALID:` untuk verifikasi trace).
 
@@ -241,10 +241,11 @@ Server HTTP/1.1 minimal std-only (`std::net::TcpListener`) untuk mengakses KG da
   - `/health` → `{"status":"ok","service":"cstlr","version":"0.3.0"}`.
   - `/kg/count` → `{"facts":N}`.
   - `/kg/query[?subject=<s>&predicate=<p>]` → `{"count":N,"facts":[{subject,predicate,object,source,time,evidence_hash},...]}` terurut sesuai `kg query`; parameter asing → 400 `{"error":"parameter tidak dikenal: ..."}`.
+  - `/tlr/analyze` → membaca fakta `tlr_sample`/`tlr_text` dari KG (lihat §14), menjalankan pipeline `analyze` dengan `AnalyzeParams::default()`, dan mengembalikan `{"count":N,"results":[<TrendResult kanonik>,...]}` (subjek urut alfabetis, sama dengan `tlr analyze-kg`); parameter asing → 400; KG kosong → `{"count":0,"results":[]}`.
   - Path lain → 404 `{"error":"not found"}`; method selain GET pada path dikenal → 405 `{"error":"method not allowed"}`.
 - **Protokol**: membaca request line (`METHOD TARGET VERSION`) hingga `\r\n\r\n` (maks 8192 byte), membalas `HTTP/1.1 <status> <reason>`, `Content-Type: application/json`, `Content-Length`, `Connection: close`; `HEAD` mengirim header tanpa body; request line rusak → 400. Tanpa jam/RNG; respons deterministik untuk state KG yang sama.
 - **Kesalahan CLI**: tanpa `<db.sqlite>` atau `--max-requests 0` → exit 2; bind gagal / KG gagal → exit 1.
-- **Tes**: 3 unit test `cstlr` (`parse_request_line`, error, routing) + 15 cek acceptance baru (total 190 cek) yang menjalankan server ephemeral dan mengirim request via `/dev/tcp`.
+- **Tes**: 3 unit test `cstlr` (`parse_request_line`, error, routing) + 19 cek acceptance untuk `serve` (15 dasar + 4 `/tlr/analyze`; total 194 cek) yang menjalankan server ephemeral (`--max-requests 7`) dan mengirim request via `/dev/tcp`.
 
 ## 16. Benchmark deterministik (`scripts/benchmark_cstlr.sh`)
 

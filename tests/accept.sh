@@ -463,7 +463,7 @@ check_exit "tlr kg-load berkas hilang exit 1" "1" "$RC"
 # 14. HTTP lokal (serve)
 "$BIN" kg init "$TMP/serve.db" >/dev/null
 "$BIN" tlr kg-load fixtures/tlr_sample.tsv "$TMP/serve.db" --source cstlr-fixture --time 2027-01-01T00:00:00Z >/dev/null
-"$BIN" serve "$TMP/serve.db" --bind 127.0.0.1:0 --max-requests 6 > "$TMP/serve.out" 2> "$TMP/serve.err" &
+"$BIN" serve "$TMP/serve.db" --bind 127.0.0.1:0 --max-requests 7 > "$TMP/serve.out" 2> "$TMP/serve.err" &
 SRV_PID=$!
 for _ in $(seq 1 100); do
   if grep -q '^SERVE_LISTEN addr=' "$TMP/serve.out" 2>/dev/null; then break; fi
@@ -496,9 +496,14 @@ check_contains "serve param asing pesan" "parameter tidak dikenal: bad" "$OUT"
 OUT="$(http_get /nope 2>&1 || true)"
 check_contains "serve 404" "HTTP/1.1 404 Not Found" "$OUT"
 check_contains "serve 404 body" '{"error":"not found"}' "$OUT"
+OUT="$(http_get /tlr/analyze 2>&1 || true)"
+check_contains "serve tlr analyze status" "HTTP/1.1 200 OK" "$OUT"
+check_contains "serve tlr analyze count" '"count":3,"results":[' "$OUT"
+check_contains "serve tlr analyze beras" '"keyword":"beras"' "$OUT"
+check_contains "serve tlr analyze accepted" '"accepted":true' "$OUT"
 wait "$SRV_PID" 2>/dev/null || true
 OUT="$(cat "$TMP/serve.out")"
-check_contains "serve selesai 6 request" "SERVE_DONE requests=6" "$OUT"
+check_contains "serve selesai 7 request" "SERVE_DONE requests=7" "$OUT"
 check_contains "serve log request" "SERVE_REQ 200 GET /health HTTP/1.1" "$OUT"
 set +e
 OUT="$("$BIN" serve 2>&1)"
