@@ -30,7 +30,10 @@ cmp "$TMP/datalog_a.txt" "$TMP/datalog_b.txt"
 ./target/release/cstlr cs solve fixtures/csp_campaign.csp > "$TMP/cs_a.txt"
 ./target/release/cstlr cs solve fixtures/csp_campaign.csp > "$TMP/cs_b.txt"
 cmp "$TMP/cs_a.txt" "$TMP/cs_b.txt"
-echo "DETERMINISME_OK trace=$(sha256sum "$TMP/trace_a.jsonl" | cut -d' ' -f1) tlr=$(sha256sum "$TMP/tlr_a.jsonl" | cut -d' ' -f1) datalog=$(sha256sum "$TMP/datalog_a.txt" | cut -d' ' -f1) cs=$(sha256sum "$TMP/cs_a.txt" | cut -d' ' -f1)"
+./target/release/cstlr cfg derive fixtures/grammar_campaign.cfg --start CAPTION --seed 7 --tree > "$TMP/cfg_a.txt"
+./target/release/cstlr cfg derive fixtures/grammar_campaign.cfg --start CAPTION --seed 7 --tree > "$TMP/cfg_b.txt"
+cmp "$TMP/cfg_a.txt" "$TMP/cfg_b.txt"
+echo "DETERMINISME_OK trace=$(sha256sum "$TMP/trace_a.jsonl" | cut -d' ' -f1) tlr=$(sha256sum "$TMP/tlr_a.jsonl" | cut -d' ' -f1) datalog=$(sha256sum "$TMP/datalog_a.txt" | cut -d' ' -f1) cs=$(sha256sum "$TMP/cs_a.txt" | cut -d' ' -f1) cfg=$(sha256sum "$TMP/cfg_a.txt" | cut -d' ' -f1)"
 
 echo "-- LTC gate CLI tersedia"
 python3 scripts/ltc_gate.py --help >/dev/null

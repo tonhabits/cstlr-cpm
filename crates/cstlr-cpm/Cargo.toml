@@ -1,0 +1,9 @@
+[package]
+name = "cstlr-cpm"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "CSTLR-CPM grammar engine: deterministic seeded CFG derivation with derivation tree proof (std-only)"
+
+[dependencies]
+cstlr-core = { path = "../cstlr-core" }

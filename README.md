@@ -2,7 +2,7 @@
 
 Mesin deterministik nol-LLM untuk klaster red-bean: **proof trace** berantai hash SHA-256, **knowledge graph** SQLite, dan **validasi tren** (Kleinberg burst, z-score lintas sumber, Shannon entropy + TTR anti-slop).
 
-Repo ini membangun arsitektur CSTLR-CPM secara bertahap (Sprint 0 fondasi v0.1.0 + Sprint 1 Datalog/TLR→KG/JSONL v0.2.0 + Sprint 2 CSP solver) dan bersifat aditif: tidak mengubah arsitektur `red-bean-1` maupun `red-bean-3`.
+Repo ini membangun arsitektur CSTLR-CPM secara bertahap (Sprint 0 fondasi v0.1.0 + Sprint 1 Datalog/TLR→KG/JSONL v0.2.0 + Sprint 2 CSP solver + CPM CFG engine) dan bersifat aditif: tidak mengubah arsitektur `red-bean-1` maupun `red-bean-3`.
 
 ## Prinsip
 
@@ -19,9 +19,10 @@ crates/cstlr-core   SHA-256, proof-trace hash chain, KG SQLite (FFI libsqlite3)
 crates/cstlr-tlr    Kleinberg 2-state burst, z-score lintas sumber, entropy + TTR anti-slop, aturan TLR→KG
 crates/cstlr-datalog Datalog semi-naive + negasi terstratifikasi (deterministik)
 crates/cstlr-cs     CSP domain-hingga: branch-and-bound + minimal unsat core (deterministik)
+crates/cstlr-cpm    CFG engine deterministik ber-seed + pohon turunan (bukti)
 crates/cstlr        CLI tunggal `cstlr`
-fixtures/           fixture deterministik (fakta, TLR, Datalog, JSONL rb1/rb3, CSP)
-tests/accept.sh     acceptance test CLI (108 cek)
+fixtures/           fixture deterministik (fakta, TLR, Datalog, JSONL rb1/rb3, CSP, CFG)
+tests/accept.sh     acceptance test CLI (122 cek)
 scripts/verify.sh   build + unit test + acceptance + determinisme
 scripts/ltc_gate.py pre-commit gate LTC (profile red-bean)
 ltc/                vendored LTC (Zona A/B, standalone acceptance test)

@@ -286,6 +286,47 @@ set -e
 check_exit "cs tanpa subperintah exit 2" "2" "$RC"
 check_contains "cs pesan subperintah" "cs butuh subperintah" "$OUT"
 
+# 10. CFG engine deterministik (cfg derive)
+OUT="$("$BIN" cfg derive fixtures/grammar_campaign.cfg --start HEADLINE --seed 1 --tree)"
+check_contains "cfg tree root" "HEADLINE [alt 2]" "$OUT"
+check_contains "cfg seed1 text" "CFG_TEXT digital terbaru" "$OUT"
+check_contains "cfg seed1 summary" "CFG_DERIVED steps=3 leaves=2 seed=1 start=HEADLINE text_sha256=a2b84e16e81cf711afb99a22edad2293a9f295fba1ba4e20555df1b22780339a" "$OUT"
+OUT="$("$BIN" cfg derive fixtures/grammar_campaign.cfg --start CAPTION --seed 7)"
+check_contains "cfg caption seed7" "CFG_TEXT kesehatan naik baca selengkapnya" "$OUT"
+check_contains "cfg caption summary" "CFG_DERIVED steps=5 leaves=4 seed=7 start=CAPTION text_sha256=bd73b03c8d7af7d09e299f833e6537921ecf7a140e9d7fac94424c37da57fdce" "$OUT"
+OUT="$("$BIN" cfg derive fixtures/grammar_campaign.cfg --start HEADLINE --seed 2)"
+check_contains "cfg seed2 beda" "CFG_TEXT kesehatan naik" "$OUT"
+printf 'A -> A A | A\n' > "$TMP/recur.cfg"
+set +e
+OUT="$("$BIN" cfg derive "$TMP/recur.cfg" --start A --seed 0 --max-depth 8 2>&1)"
+RC=$?
+set -e
+check_exit "cfg rekursi exit 2" "2" "$RC"
+check_contains "cfg rekursi pesan" "CFG_INVALID:" "$OUT"
+set +e
+OUT="$("$BIN" cfg derive fixtures/grammar_campaign.cfg --start TIDAK_ADA 2>&1)"
+RC=$?
+set -e
+check_exit "cfg start invalid exit 2" "2" "$RC"
+check_contains "cfg start pesan" "start symbol tidak terdefinisi" "$OUT"
+printf 'A -> B\n' > "$TMP/undef.cfg"
+set +e
+OUT="$("$BIN" cfg derive "$TMP/undef.cfg" 2>&1)"
+RC=$?
+set -e
+check_exit "cfg nonterminal undef exit 2" "2" "$RC"
+check_contains "cfg nonterminal pesan" "nonterminal tidak terdefinisi: B" "$OUT"
+set +e
+OUT="$("$BIN" cfg derive "$TMP/tidak-ada.cfg" 2>&1)"
+RC=$?
+set -e
+check_exit "cfg berkas hilang exit 1" "1" "$RC"
+set +e
+OUT="$("$BIN" cfg 2>&1)"
+RC=$?
+set -e
+check_exit "cfg tanpa subperintah exit 2" "2" "$RC"
+
 echo "RINGKASAN: $PASS lulus, $FAIL gagal"
 if [ "$FAIL" -ne 0 ]; then
   exit 1

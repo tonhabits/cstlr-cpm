@@ -14,3 +14,4 @@ cstlr-core = { path = "../cstlr-core" }
 cstlr-tlr = { path = "../cstlr-tlr" }
 cstlr-datalog = { path = "../cstlr-datalog" }
 cstlr-cs = { path = "../cstlr-cs" }
+cstlr-cpm = { path = "../cstlr-cpm" }

@@ -7,6 +7,7 @@ name = "cstlr"
 version = "0.2.0"
 dependencies = [
  "cstlr-core",
+ "cstlr-cpm",
  "cstlr-cs",
  "cstlr-datalog",
  "cstlr-tlr",
@@ -15,6 +16,13 @@ dependencies = [
 [[package]]
 name = "cstlr-core"
 version = "0.2.0"
+
+[[package]]
+name = "cstlr-cpm"
+version = "0.2.0"
+dependencies = [
+ "cstlr-core",
+]
 
 [[package]]
 name = "cstlr-cs"
