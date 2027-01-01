@@ -20,6 +20,10 @@ Sprint 6 memperluas **real-world test** dengan indikator World Bank kedua (`IT.N
 - `bash scripts/verify.sh`: VERIFIKASI LULUS (CSTLR-CPM v0.7.0; build release `--locked`, 73 unit test workspace, 240 acceptance lulus / 0 gagal, benchmark `BENCH_OK tasks=12`, realdata `REALDATA_OK facts=50` 12/12, realdata2 `REALDATA2_OK facts=50` 12/12, `DETERMINISME_OK`, `LTC_GATE_CLI_OK`).
 - `python3 scripts/ltc_gate.py`: OK (profil red-bean, freepi dilarang).
 - CI GitHub Actions: `verify` success, `ltc-acceptance` success.
+- GitHub Release `v0.7.0` (tag di main `131d040`): `release-binaries` run 53214009447 **success** → 4 aset: `cstlr-v0.7.0-linux-x86_64.tar.gz` (1.033.947 B) + `.sha256`, `cstlr-v0.7.0-windows-x86_64.zip` (1.567.031 B) + `.sha256`.
+- Unduh ke direktori bersih + `sha256sum -c` kedua sidecar: **OK**. Ekstrak: Linux `cstlr` 1.042.064 B; Windows `cstlr.exe` 896.000 B PE32+ x86-64 + `sqlite3.dll` 1.149.440 B + `fixtures/` (termasuk `worldbank_broadband_2019_2023_2dp.txt` dan `worldbank_internet_users_2019_2023_2dp.txt`) + README + LICENSE + `docs/`.
+- Smoke dari biner arsip Linux (di direktori arsip): `version` → `cstlr 0.7.0`; `benchmark_cstlr.sh <biner arsip>` → `BENCH_RINGKASAN: 16 lulus, 0 gagal` + `BENCH_OK tasks=12`; `benchmark_realdata.sh <biner arsip>` → `REALDATA_RINGKASAN: 12 lulus, 0 gagal` + `REALDATA_OK facts=50`; `benchmark_realdata_internet.sh <biner arsip>` → `REALDATA2_RINGKASAN: 12 lulus, 0 gagal` + `REALDATA2_OK facts=50`.
+- Smoke `serve` dari biner arsip (`serve smoke_tlr.sqlite --bind 127.0.0.1:0 --max-requests 2`): `tlr kg-load` → `TLR_KG_LOAD facts=45 added=45 existed=0`; `kg verify smoke_tlr.sqlite` → `KG_VERIFY_OK facts=45`; `SERVE_LISTEN addr=127.0.0.1:36349`; `GET /health` → `{"status":"ok","service":"cstlr","version":"0.7.0"}`; `GET /tlr/analyze` → `"count":3`; `SERVE_DONE requests=2`, exit 0.
 
 ## Catatan
 
