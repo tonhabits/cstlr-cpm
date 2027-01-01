@@ -4,6 +4,18 @@ Mesin deterministik nol-LLM untuk klaster red-bean: **proof trace** berantai has
 
 Repo ini membangun arsitektur CSTLR-CPM secara bertahap (Sprint 0 fondasi v0.1.0 + Sprint 1 Datalog/TLR→KG/JSONL v0.2.0 + Sprint 2 CSP solver + CPM CFG engine + provenance KG + sintesis AV + KG→TLR) dan bersifat aditif: tidak mengubah arsitektur `red-bean-1` maupun `red-bean-3`.
 
+## Demo visual
+
+Semua aset dihasilkan dari biner `cstlr` nyata oleh `scripts/make_visual_assets.sh` (screenshot terminal dirender dengan PIL; animasi dan klip audiovisual memakai keluaran prosedural engine sendiri — `av frame` value-noise dan `av synth` ADSR).
+
+![Screenshot CLI cstlr: version, cs solve, cfg derive, cfg derive-grounded, av synth, av frame, benchmark deterministik](docs/assets/screenshot-cli.png)
+
+![Screenshot cstlr serve (HTTP lokal /health, /kg/count, /tlr/analyze), kg verify, benchmark data nyata World Bank](docs/assets/screenshot-kg-serve.png)
+
+![Animasi prosedural av frame — value-noise deterministik 10 seed (CAPTION)](docs/assets/demo.gif)
+
+Klip audiovisual pendek (8 detik, WebM VP9 + Opus; audio dari `cstlr av synth`, video dari `cstlr av frame`): [docs/assets/demo.webm](docs/assets/demo.webm)
+
 ## Prinsip
 
 - **Std-only**: workspace Rust tanpa crate eksternal. SHA-256 diimplementasikan murni di Rust; SQLite diakses lewat FFI ke `libsqlite3` sistem.

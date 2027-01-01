@@ -3,6 +3,12 @@
 Semua perubahan penting proyek ini dicatat di berkas ini.
 Format mengikuti Keep a Changelog; versi mengikuti Semantic Versioning.
 
+## [Unreleased] — Dokumentasi visual README (`docs/assets/`)
+
+### Added
+
+- Aset visual README di `docs/assets/`: `screenshot-cli.png` dan `screenshot-kg-serve.png` (screenshot terminal dari keluaran nyata `cstlr` — version, cs solve, cfg derive, cfg derive-grounded, av synth, av frame, benchmark deterministik, `tlr kg-load`, `kg verify`, `serve` `/health` `/kg/count` `/tlr/analyze`, benchmark data nyata World Bank), `demo.gif` (animasi value-noise `av frame` 10 seed, 320×320, 8 dtk, 329 KB), `demo.webm` (klip audiovisual 8 dtk VP9+Opus: video `av frame` + audio `av synth`, 83 KB). Skrip reproduksi `scripts/make_visual_assets.sh [bin]` (butuh python3+PIL dan ffmpeg); README menyematkan gambar/GIF dengan path relatif dan menautkan klip WebM. `release-binaries.yml` menyertakan `docs/assets` di dalam arsip rilis.
+
 ## [0.6.0] - 2027-01-01 — Sprint 5: benchmark data nyata World Bank (`IT.NET.BBND.P2`) + verifikasi integritas KG (`kg verify`)
 
 ### Added
