@@ -16,6 +16,11 @@ Semua aset dihasilkan dari biner `cstlr` nyata oleh `scripts/make_visual_assets.
 
 Klip audiovisual pendek (8 detik, WebM VP9 + Opus; audio dari `cstlr av synth`, video dari `cstlr av frame`): [docs/assets/demo.webm](docs/assets/demo.webm)
 
+## Kualitas & riset
+
+- Checklist pengalaman inti + status bukti: [docs/QUALITY.md](docs/QUALITY.md)
+- Riset domain & sumber nyata yang memandu fitur: [docs/INSIGHTS.md](docs/INSIGHTS.md)
+
 ## Prinsip
 
 - **Std-only**: workspace Rust tanpa crate eksternal. SHA-256 diimplementasikan murni di Rust; SQLite diakses lewat FFI ke `libsqlite3` sistem.

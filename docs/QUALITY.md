@@ -1,0 +1,40 @@
+# QUALITY — CSTLR-CPM (produk utama: mesin deterministik nol-LLM untuk klaster red-bean)
+
+Checklist pengalaman inti yang dirasakan user/pengembang saat memakai CSTLR-CPM, plus standar
+pembanding dari riset domain. Setiap siklus menutup ≥1 item material dengan bukti (tes/benchmark/
+screenshot/GIF). Status: `[x]` selesai + bukti, `[ ]` belum.
+
+## Pengalaman inti
+
+| # | Item | Status | Bukti |
+| --- | --- | --- | --- |
+| Q1 | Satu biner `cstlr` std-only tanpa crate eksternal; build tanpa jaringan | [x] | `cargo build --release --locked`; `Cargo.toml` tanpa dependensi eksternal; KG via FFI `libsqlite3` sistem |
+| Q2 | Proof trace berantai SHA-256 byte-identik lintas-run | [x] | `cstlr trace-demo`, unit test SHA-256 vs vektor NIST; `scripts/verify.sh` determinisme `DETERMINISME_OK` |
+| Q3 | Knowledge graph SQLite: import/export JSONL, query, hitung, roundtrip deterministik | [x] | `kg import`, `kg export`, `kg query`, `kg count`; `JSONL_EXPORT` + `cmp` di benchmark realdata |
+| Q4 | Integritas KG dapat diverifikasi & tamper terdeteksi | [x] | `cstlr kg verify` → `KG_VERIFY_OK facts=N`; tamper → `KG_VERIFY_FAIL facts=N tampered=M` exit 1; 8 cek acceptance + 1 unit test |
+| Q5 | Validasi sinyal tren TLR (Kleinberg burst, z-score lintas sumber, Shannon entropy + TTR anti-slop) | [x] | `cstlr tlr analyze`, `tlr to-kg`, `tlr kg-load`, `tlr analyze-kg`; acceptance test |
+| Q6 | Datalog semi-naive + negasi terstratifikasi deterministik | [x] | `cstlr datalog`; unit test + acceptance; `fixtures/datalog_*.dl` |
+| Q7 | CSP domain-hingga: branch-and-bound + minimal unsat core | [x] | `cstlr cs solve`; `fixtures/csp_*.csp`; benchmark deterministik 12 tugas/16 assertion (`BENCH_OK tasks=12`) |
+| Q8 | CFG ber-seed + pohon turunan + grounding KG + sintesis AV prosedural (frame PGM, audio) | [x] | `cfg derive`, `cfg derive-grounded`, `av synth`, `av frame`; `AV_FRAME` sha256 deterministik; unit test |
+| Q9 | HTTP lokal std-only (`/health`, `/kg/count`, `/kg/query`, `/tlr/analyze`) | [x] | `cstlr serve`; smoke arsip v0.6.0 (`SERVE_LISTEN`, `/health` 200, `/tlr/analyze`, `SERVE_DONE requests=3`) |
+| Q10 | Real-world test berdata nyata + benchmark yang bisa dijalankan ulang | [x] | `scripts/benchmark_realdata.sh` (World Bank `IT.NET.BBND.P2`, 50 fakta, `REALDATA_OK facts=50`, 11/11 assertion); `docs/BENCHMARK_REALDATA_V1.md` |
+| Q11 | Dapat dipahami sekali lihat: screenshot CLI/HTTP, animasi prosedural, klip audiovisual | [x] | `docs/assets/{screenshot-cli.png,screenshot-kg-serve.png,demo.gif,demo.webm}` + `scripts/make_visual_assets.sh`; README **Demo visual** |
+| Q12 | Riset domain nyata tercatat dan memandu fitur | [x] | `docs/INSIGHTS.md` (sumber nyata: World Bank API, SQLite PRAGMA, W3C PROV-O) |
+| Q13 | Version manager/launcher + ikon aplikasi (.png/.ico) di README & aset rilis | [ ] | arahan owner 1 Jan 2027 15:38 UTC — rencana: `cstlr-manager` + `docs/assets/logo.{png,ico}` |
+
+## Standar pembanding (riset domain)
+
+- **Determinisme dapat diuji ulang**: setiap keluaran punya hash SHA-256 yang bisa dibandingkan
+  lintas-run dan lintas-biner (arsip rilis Linux/Windows).
+- **Provenans**: setiap fakta KG menyimpan `evidence_hash` yang dihitung ulang saat `kg verify`
+  (selaras semangat PROV-O: asal-usul data dapat dilacak dan dipertukarkan).
+- **Kejujuran batas**: fixture data nyata disalin apa adanya dari API World Bank (2 desimal,
+  `lastupdated` dicatat), bukan angka sintetis; label FAKTA vs SIMULASI dibedakan di docs.
+- **Std-only & tanpa jaringan pada jalur komputasi**: tidak ada jam dinding, RNG, atau panggilan
+  jaringan di jalur keputusan; HTTP server hanya loopback.
+
+## Siklus berikut (kandidat item material)
+
+1. Q13 — `cstlr-manager` (install/use/reinstall versi, data aman) + `docs/assets/logo.{png,ico}` di README & arsip rilis.
+2. Sprint 6 — indikator World Bank kedua (mis. `IT.NET.USER.ZS` pengguna internet % populasi) sebagai benchmark realdata kedua.
+3. Siklus INSIGHTS berikutnya — riset pemakaian nyata (dokumentasi HTTP/CLI, praktik determinisme).
