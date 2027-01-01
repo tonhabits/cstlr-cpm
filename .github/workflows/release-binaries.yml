@@ -166,6 +166,18 @@ jobs:
           assert "JSONL_EXPORT facts=18" in exp, exp
           imp = run(["jsonl", "import", "kb2.sqlite", "facts.jsonl"])
           assert "JSONL_IMPORT facts=18 added=18 existed=0" in imp, imp
+          cs = run(["cs", "solve", "fixtures/csp_campaign.csp"])
+          assert "CS_OPTIMAL objective=20" in cs, cs
+          cfg = run(["cfg", "derive", "fixtures/grammar_campaign.cfg", "--start", "CAPTION", "--seed", "7"])
+          assert "CFG_TEXT kesehatan naik baca selengkapnya" in cfg, cfg
+          cfgkg = run(["cfg", "derive-kg", "smoke_cfg.sqlite", "fixtures/grammar_campaign.cfg", "--start", "CAPTION", "--seed", "7", "--source", "smoke", "--time", "2027-01-01"])
+          assert "CFG_KG facts=10 added=10 existed=0" in cfgkg, cfgkg
+          av = run(["av", "synth", "fixtures/grammar_campaign.cfg", "--start", "CAPTION", "--seed", "7", "--out", "smoke.wav"])
+          assert "AV_SYNTH tokens=4 samples=6400 rate=8000 token_ms=200 duration_ms=800" in av, av
+          kgload = run(["tlr", "kg-load", "fixtures/tlr_sample.tsv", "smoke_tlr.sqlite", "--source", "smoke", "--time", "2027-01-01"])
+          assert "TLR_KG_LOAD facts=45 added=45 existed=0" in kgload, kgload
+          akg = run(["tlr", "analyze-kg", "smoke_tlr.sqlite"])
+          assert len(akg.strip().splitlines()) == 3, akg
           print(f"SMOKE_OK {platform} {version.splitlines()[0]}")
           PY
 

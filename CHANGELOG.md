@@ -3,7 +3,7 @@
 Semua perubahan penting proyek ini dicatat di berkas ini.
 Format mengikuti Keep a Changelog; versi mengikuti Semantic Versioning.
 
-## [Unreleased] — Sprint 2: CSP solver deterministik (cstlr-cs) + CPM CFG engine (cstlr-cpm) + provenance KG + sintesis AV + KG→TLR
+## [0.3.0] - 2027-01-01 — Sprint 2: CSP solver deterministik (cstlr-cs) + CPM CFG engine (cstlr-cpm) + provenance KG + sintesis AV + KG→TLR
 
 ### Added
 

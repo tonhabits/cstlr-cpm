@@ -112,7 +112,7 @@ Penolakan mencantumkan alasan deterministik (`terlalu pendek`, `ttr rendah`, `en
 
 | Perintah | Keluaran sukses |
 |---|---|
-| `version` | `cstlr 0.2.0` |
+| `version` | `cstlr 0.3.0` |
 | `hash <teks>` | hex SHA-256 |
 | `hash-file <berkas>` | hex SHA-256 |
 | `trace-demo [--out <f>]` | JSONL atau `TRACE_WRITTEN steps=N head=<hash> path=<f>` |
@@ -146,7 +146,7 @@ Kode keluar: 0 sukses, 1 galat runtime/verifikasi, 2 galat pemakaian. Galat runt
 
 - Sprint 0 (selesai, v0.1.0): fondasi core, TLR, CLI, tes deterministik, LTC gate + CI.
 - Sprint 1 (selesai, v0.2.0): Datalog semi-naive + negasi terstratifikasi, aturan TLR → KG, jembatan JSONL red-bean-1/red-bean-3, 43 unit test + 92 cek acceptance, rilis biner Linux/Windows.
-- Sprint 2 (berjalan, v0.3.0): CSP solver deterministik (`cstlr-cs`, selesai) + CPM CFG engine deterministik ber-seed (`cstlr-cpm`, selesai) + integrasi KG→CFG provenance (`cfg derive-kg`, selesai) + sintesis AV prosedural (`av synth`, selesai) + integrasi KG→TLR (`tlr kg-load`/`analyze-kg`, selesai); perluasan fixture/benchmark menyusul.
+- Sprint 2 (selesai, v0.3.0): CSP solver deterministik (`cstlr-cs`) + CPM CFG engine deterministik ber-seed (`cstlr-cpm`) + integrasi KG→CFG provenance (`cfg derive-kg`) + sintesis AV prosedural (`av synth`) + integrasi KG→TLR (`tlr kg-load`/`analyze-kg`), 63 unit test + 175 cek acceptance, rilis biner Linux/Windows.
 
 ## 8. Datalog (`cstlr-datalog`)
 

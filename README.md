@@ -19,7 +19,7 @@ crates/cstlr-core   SHA-256, proof-trace hash chain, KG SQLite (FFI libsqlite3)
 crates/cstlr-tlr    Kleinberg 2-state burst, z-score lintas sumber, entropy + TTR anti-slop, aturan TLR→KG
 crates/cstlr-datalog Datalog semi-naive + negasi terstratifikasi (deterministik)
 crates/cstlr-cs     CSP domain-hingga: branch-and-bound + minimal unsat core (deterministik)
-crates/cstlr-cpm    CFG engine deterministik ber-seed + pohon turunan (bukti)
+crates/cstlr-cpm    CFG engine deterministik ber-seed + pohon turunan (bukti) + provenance KG + sintesis AV prosedural
 crates/cstlr        CLI tunggal `cstlr`
 fixtures/           fixture deterministik (fakta, TLR, Datalog, JSONL rb1/rb3, CSP, CFG)
 tests/accept.sh     acceptance test CLI (175 cek)
@@ -58,6 +58,12 @@ cstlr datalog <program.dl> [--derived]
 cstlr tlr to-kg <berkas.tsv> <db.sqlite> --source <s> --time <t> [opsi ambang]
 cstlr jsonl export <db.sqlite> [--out <berkas.jsonl>] [--subject <s>] [--predicate <p>]
 cstlr jsonl import <db.sqlite> <berkas.jsonl> [--format cstlr|rb1|rb3] [--source <s>] [--time <t>]
+cstlr cs solve <berkas.csp>
+cstlr cfg derive <berkas.cfg> [--start <SYM>] [--seed <n>] [--max-depth <n>] [--max-steps <n>] [--tree]
+cstlr cfg derive-kg <db.sqlite> <berkas.cfg> --source <s> --time <t> [opsi derive]
+cstlr av synth <berkas.cfg> [--start <SYM>] [--seed <n>] [--out <berkas.wav>] [--sample-rate <n>] [--token-ms <n>]
+cstlr tlr kg-load <berkas.tsv> <db.sqlite> --source <s> --time <t>
+cstlr tlr analyze-kg <db.sqlite> [opsi ambang]
 ```
 
 Contoh:
@@ -82,6 +88,22 @@ cstlr tlr to-kg fixtures/tlr_sample.tsv /tmp/tlr.sqlite --source tlr --time 2026
 cstlr jsonl export /tmp/tlr.sqlite --out /tmp/facts.jsonl
 cstlr jsonl import /tmp/kb.sqlite /tmp/facts.jsonl
 # JSONL_IMPORT facts=18 added=18 existed=0
+
+cstlr cs solve fixtures/csp_campaign.csp
+# CS_OPTIMAL objective=20 nodes=... backtracks=...
+
+cstlr cfg derive fixtures/grammar_campaign.cfg --start CAPTION --seed 7
+# CFG_TEXT kesehatan naik baca selengkapnya
+
+cstlr cfg derive-kg /tmp/cfg.sqlite fixtures/grammar_campaign.cfg --start CAPTION --seed 7 --source cstlr --time 2027-01-01
+# CFG_KG facts=10 added=10 existed=0
+
+cstlr av synth fixtures/grammar_campaign.cfg --start CAPTION --seed 7 --out /tmp/caption.wav
+# AV_SYNTH tokens=4 samples=6400 rate=8000 token_ms=200 duration_ms=800 wav_sha256=...
+
+cstlr tlr kg-load fixtures/tlr_sample.tsv /tmp/tlrkg.sqlite --source cstlr --time 2027-01-01
+# TLR_KG_LOAD facts=45 added=45 existed=0
+cstlr tlr analyze-kg /tmp/tlrkg.sqlite
 ```
 
 Format keluaran dan rumus lengkap ada di [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
@@ -97,10 +119,11 @@ Gate memakai LTC service Zona A (`127.0.0.1:8795`, override `LTC_URL`/`LTC_TOKEN
 
 ## Status
 
-- Versi: **0.1.0** (Sprint 0, 31 Des 2026) — lihat [CHANGELOG.md](CHANGELOG.md) dan [docs/RELEASE_NOTES_v0.1.0.md](docs/RELEASE_NOTES_v0.1.0.md).
+- Versi: **0.3.0** (Sprint 2, 1 Jan 2027) — lihat [CHANGELOG.md](CHANGELOG.md) dan [docs/RELEASE_NOTES_v0.3.0.md](docs/RELEASE_NOTES_v0.3.0.md).
 - Lisensi: Apache-2.0 (lihat [LICENSE](LICENSE)).
 
 ## Rilis
 
+- **v0.3.0 (Sprint 2)** — CSP solver, CFG engine + provenance KG, sintesis AV prosedural, integrasi KG→TLR; biner Linux/Windows + checksum di GitHub Release: `cstlr-v0.3.0-linux-x86_64.tar.gz` (+ `.sha256`) dan `cstlr-v0.3.0-windows-x86_64.zip` (+ `.sha256`, berisi `cstlr.exe` + `sqlite3.dll` + `fixtures/`). Catatan rilis: [docs/RELEASE_NOTES_v0.3.0.md](docs/RELEASE_NOTES_v0.3.0.md).
 - **v0.2.0 (Sprint 1)** — biner Linux/Windows + checksum di GitHub Release: `cstlr-v0.2.0-linux-x86_64.tar.gz` (+ `.sha256`) dan `cstlr-v0.2.0-windows-x86_64.zip` (+ `.sha256`, berisi `cstlr.exe` + `sqlite3.dll` + `fixtures/`). Smoke arsip: `version`, `trace-demo`, `datalog`, `tlr analyze`, `tlr to-kg`, `jsonl export/import`. Catatan rilis: [docs/RELEASE_NOTES_v0.2.0.md](docs/RELEASE_NOTES_v0.2.0.md).
 - **v0.1.0 (Sprint 0)** — rilis source-only fondasi core/TLR; catatan: [docs/RELEASE_NOTES_v0.1.0.md](docs/RELEASE_NOTES_v0.1.0.md).

@@ -38,7 +38,7 @@ cd "$ROOT"
 
 # 1. version & help
 OUT="$("$BIN" version)"
-check_eq "version" "cstlr 0.2.0" "$OUT"
+check_eq "version" "cstlr 0.3.0" "$OUT"
 OUT="$("$BIN" --help)"
 check_contains "help memuat pemakaian" "Pemakaian:" "$OUT"
 
