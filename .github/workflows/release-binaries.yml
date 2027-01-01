@@ -177,6 +177,8 @@ jobs:
           assert "AV_SYNTH tokens=4 samples=6400 rate=8000 token_ms=200 duration_ms=800" in av, av
           kgload = run(["tlr", "kg-load", "fixtures/tlr_sample.tsv", "smoke_tlr.sqlite", "--source", "smoke", "--time", "2027-01-01"])
           assert "TLR_KG_LOAD facts=45 added=45 existed=0" in kgload, kgload
+          kv = run(["kg", "verify", "smoke_tlr.sqlite"])
+          assert "KG_VERIFY_OK facts=45" in kv, kv
           akg = run(["tlr", "analyze-kg", "smoke_tlr.sqlite"])
           assert len(akg.strip().splitlines()) == 3, akg
           kgg = run(["kg", "import", "smoke_ground.sqlite", "fixtures/grounding_facts.txt"])

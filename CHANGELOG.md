@@ -3,7 +3,7 @@
 Semua perubahan penting proyek ini dicatat di berkas ini.
 Format mengikuti Keep a Changelog; versi mengikuti Semantic Versioning.
 
-## [Unreleased] — Sprint 5: benchmark data nyata World Bank (`IT.NET.BBND.P2`) + verifikasi integritas KG (`kg verify`)
+## [0.6.0] - 2027-01-01 — Sprint 5: benchmark data nyata World Bank (`IT.NET.BBND.P2`) + verifikasi integritas KG (`kg verify`)
 
 ### Added
 
