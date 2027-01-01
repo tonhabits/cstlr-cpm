@@ -24,7 +24,7 @@ crates/cstlr        CLI tunggal `cstlr`
 fixtures/           fixture deterministik (fakta, grounding, TLR, Datalog, JSONL rb1/rb3, CSP, CFG)
 tests/accept.sh     acceptance test CLI (221 cek)
 scripts/verify.sh   build + unit test + acceptance + benchmark + determinisme
-scripts/benchmark_cstlr.sh benchmark deterministik 10 tugas (lihat docs/BENCHMARK_V1.md)
+scripts/benchmark_cstlr.sh benchmark deterministik 12 tugas (lihat docs/BENCHMARK_V1.md)
 scripts/ltc_gate.py pre-commit gate LTC (profile red-bean)
 ltc/                vendored LTC (Zona A/B, standalone acceptance test)
 docs/               arsitektur, LTC

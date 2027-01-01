@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Benchmark deterministik CSTLR-CPM: 10 tugas tetap, keluaran harus sama persis lintas-run.
+# Benchmark deterministik CSTLR-CPM: 12 tugas tetap, keluaran harus sama persis lintas-run.
 # Pemakaian: bash scripts/benchmark_cstlr.sh [path-ke-binary]
 set -euo pipefail
 
@@ -60,8 +60,17 @@ fi
 OUT="$("$BIN" jsonl import "$TMP/t3.sqlite" "$TMP/f.jsonl")"
 expect "jsonl_roundtrip" "JSONL_IMPORT facts=18 added=18 existed=0" "$OUT"
 
+"$BIN" kg init "$TMP/ground.db" >/dev/null
+"$BIN" kg import "$TMP/ground.db" fixtures/grounding_facts.txt >/dev/null
+OUT="$("$BIN" cfg derive-grounded "$TMP/ground.db" fixtures/grammar_campaign.cfg --start CAPTION --seed 7)"
+expect "cfg_grounded" "CFG_GROUNDED facts=13 terminals=14 alternatives=14" "$OUT"
+expect "cfg_grounded_text" "CFG_DERIVED steps=5 leaves=4 seed=7 start=CAPTION text_sha256=bd73b03c8d7af7d09e299f833e6537921ecf7a140e9d7fac94424c37da57fdce" "$OUT"
+OUT="$("$BIN" av frame fixtures/grammar_campaign.cfg --start CAPTION --seed 7 --out "$TMP/frame.pgm")"
+expect "av_frame" "AV_FRAME width=64 height=64 pixels=4096 cell=8 seed=7 noise_seed=13651448669608277975 text_sha256=bd73b03c8d7af7d09e299f833e6537921ecf7a140e9d7fac94424c37da57fdce pgm_sha256=0d2ca968194444e66f98c801a2fb4ae82b776aa6392737c32135f02e7c76f64a" "$OUT"
+expect "av_frame_written" "AV_WRITTEN path=$TMP/frame.pgm bytes=4109" "$OUT"
+
 echo "BENCH_RINGKASAN: $PASS lulus, $FAIL gagal"
 if [ "$FAIL" -ne 0 ]; then
   exit 1
 fi
-echo "BENCH_OK tasks=10"
+echo "BENCH_OK tasks=12"

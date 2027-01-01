@@ -7,7 +7,7 @@ Skrip: `scripts/benchmark_cstlr.sh [path-ke-binary]` (dijalankan juga oleh `scri
 
 Benchmark ini **deterministik**: setiap tugas memiliki keluaran kunci yang harus sama persis di setiap run dan lintas platform — bukan klaim waktu. Ukuran kerja solver/bukti adalah angka yang dapat direproduksi (`nodes`, `backtracks`, `steps`, `leaves`, `facts`, `sha256`); waktu dinding hanya informasional dan bergantung mesin.
 
-## Tugas (10 tugas, 12 assertion)
+## Tugas (12 tugas, 16 assertion)
 
 | # | Tugas | Perintah | Keluaran kunci deterministik |
 |---|---|---|---|
@@ -21,8 +21,10 @@ Benchmark ini **deterministik**: setiap tugas memiliki keluaran kunci yang harus
 | 8 | Muat input TLR ke KG | `cstlr tlr kg-load fixtures/tlr_sample.tsv <db> --source cstlr-bench --time 2027-01-01T00:00:00Z` | `TLR_KG_LOAD facts=45 added=45 existed=0` |
 | 9 | Analisis TLR dari KG | `cstlr tlr analyze-kg <db>` | 3 baris JSON, sha256 `39b37d79d301a40999e90fd652f25c28dabf71d70c6cb6ba7c840999d4fd0913` |
 | 10 | Round-trip JSONL | `cstlr tlr to-kg` → `jsonl export` → `jsonl import` | `JSONL_IMPORT facts=18 added=18 existed=0` |
+| 11 | CFG ber-grounding KG | `cstlr cfg derive-grounded <db> fixtures/grammar_campaign.cfg --start CAPTION --seed 7` (db diimpor `fixtures/grounding_facts.txt`) | `CFG_GROUNDED facts=13 terminals=14 alternatives=14`; `text_sha256=bd73b03c…fdce` |
+| 12 | Grafis prosedural | `cstlr av frame fixtures/grammar_campaign.cfg --start CAPTION --seed 7 --out <pgm>` | `AV_FRAME width=64 height=64 pixels=4096 cell=8 seed=7 noise_seed=13651448669608277975 … pgm_sha256=0d2ca968…f64a`; `AV_WRITTEN bytes=4109` |
 
-Keluaran akhir skrip: `BENCH_RINGKASAN: 12 lulus, 0 gagal` dan `BENCH_OK tasks=10`.
+Keluaran akhir skrip: `BENCH_RINGKASAN: 16 lulus, 0 gagal` dan `BENCH_OK tasks=12`.
 
 ## Fixture benchmark baru: `fixtures/csp_bench.csp`
 
@@ -37,7 +39,7 @@ Penjadwalan 6 konten ke 4 slot + anggaran: variabel `a b c d = 1..6`, `slot = 1.
 | `datalog sample` | ~176 ms |
 | `cfg derive` | ~4 ms |
 | `av synth` | ~1 ms |
-| `benchmark_cstlr.sh` total (10 tugas, termasuk start proses) | ~0,9 dtk |
+| `benchmark_cstlr.sh` total (12 tugas, termasuk start proses) | ~1 dtk |
 
 ## Interpretasi
 
