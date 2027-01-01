@@ -3,7 +3,7 @@
 Semua perubahan penting proyek ini dicatat di berkas ini.
 Format mengikuti Keep a Changelog; versi mengikuti Semantic Versioning.
 
-## [Unreleased] — Sprint 2: CSP solver deterministik (cstlr-cs) + CPM CFG engine (cstlr-cpm) + provenance KG
+## [Unreleased] — Sprint 2: CSP solver deterministik (cstlr-cs) + CPM CFG engine (cstlr-cpm) + provenance KG + sintesis AV
 
 ### Added
 
@@ -14,6 +14,7 @@ Format mengikuti Keep a Changelog; versi mengikuti Semantic Versioning.
 - CLI `cstlr cfg derive <berkas.cfg> [--start <SYM>] [--seed <n>] [--max-depth <n>] [--max-steps <n>] [--tree]`: mencetak `CFG_TEXT <teks>` + `CFG_DERIVED steps=N leaves=M seed=S start=SYM text_sha256=<hash>`; galat `CFG_INVALID: ...` (exit 2), berkas hilang exit 1.
 - Fixture `fixtures/grammar_campaign.cfg` (headline + caption + CTA; seed 1 → `digital terbaru`, seed 7 start CAPTION → `kesehatan naik baca selengkapnya`); 6 unit test `cstlr-cpm` (total 54) + 14 cek acceptance baru (total 122 cek) + determinisme `cfg derive` di `scripts/verify.sh`.
 - Integrasi KG→CFG provenance (`cstlr-cpm::provenance_facts` + CLI `cfg derive-kg <db.sqlite> <berkas.cfg> --source <s> --time <t> [opsi derive]`): mencatat setiap turunan ke KG dengan subjek `text_sha256` dan predikat `cpm_text`, `cpm_start`, `cpm_seed`, `cpm_steps`, `cpm_leaves`, serta `cpm_node` per nonterminal (`{idx}:{SYMBOL}:alt{n}:d{depth}`, DFS kiri-ke-kanan) → mencetak keluaran `cfg derive` + `CFG_KG facts=N added=X existed=Y` (transaksional, idempoten); galat `source kosong`/`time kosong` exit 2, `CFG_INVALID` exit 2, KG gagal exit 1. Fixture `grammar_campaign.cfg`: CAPTION seed 7 → 10 fakta (5 + 5 node), HEADLINE seed 1 → 8 fakta; 3 unit test `cstlr-cpm` baru (total 57) + 19 cek acceptance baru (total 141 cek) + determinisme `cfg derive-kg` + ekspor JSONL di `scripts/verify.sh`.
+- Sintesis AV prosedural (`cstlr-cpm::av` + CLI `av synth <berkas.cfg> [--start <SYM>] [--seed <n>] [--out <berkas.wav>] [--sample-rate <n>] [--token-ms <n>]`): osilator kotak + amplop ADSR integer (tanpa floating point), pemetaan token → frekuensi pentatonik via `sha256_hex(token) % 8`, PCM 16-bit mono default 8000 Hz / 200 ms per token, encoder WAV RIFF 44 byte; ringkasan `AV_SYNTH tokens=N samples=S rate=R token_ms=M duration_ms=D wav_sha256=<hash>` + `AV_WRITTEN path=<f> bytes=B` bila `--out`; CAPTION seed 7 → 4 token, 6400 sampel, 800 ms, WAV 12844 byte sha256 `63bf7408…b24c`; 3 unit test `cstlr-cpm` baru (total 60) + 18 cek acceptance baru (total 159 cek) + determinisme `av synth` (WAV + ringkasan) di `scripts/verify.sh`.
 
 ## [0.2.0] - 2027-01-01 — Sprint 1: Datalog semi-naive + negasi terstratifikasi, aturan TLR → KG, jembatan JSONL
 

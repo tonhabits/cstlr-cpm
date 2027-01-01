@@ -2,6 +2,7 @@ use cstlr_core::jsonl::{fact_to_jsonl, parse_fact_jsonl_line, rb1_jsonl_to_fact,
 use cstlr_core::kg::{parse_fact_line, Fact, Kg};
 use cstlr_core::sha256::{sha256_file, sha256_hex};
 use cstlr_core::trace::Trace;
+use cstlr_cpm::av::{synthesize, DEFAULT_RATE, DEFAULT_TOKEN_MS};
 use cstlr_cpm::{derive, parse_cfg, provenance_facts, render_tree, start_symbol};
 use cstlr_cs::{parse_csp, solve, Status};
 use cstlr_datalog::{evaluate, parse_program};
@@ -33,6 +34,7 @@ Pemakaian:\n\
   cstlr cs solve <berkas.csp>\n\
   cstlr cfg derive <berkas.cfg> [--start <SYM>] [--seed <n>] [--max-depth <n>] [--max-steps <n>] [--tree]\n\
   cstlr cfg derive-kg <db.sqlite> <berkas.cfg> --source <s> --time <t> [--start <SYM>] [--seed <n>] [--max-depth <n>] [--max-steps <n>] [--tree]\n\
+  cstlr av synth <berkas.cfg> [--start <SYM>] [--seed <n>] [--out <berkas.wav>] [--sample-rate <n>] [--token-ms <n>] [--max-depth <n>] [--max-steps <n>]\n\
 \n\
 Keluaran deterministik; tanpa dependensi crate eksternal; KG memakai libsqlite3 sistem via FFI.",
         VERSION
@@ -904,6 +906,131 @@ fn cmd_cfg(args: &[String]) -> ExitCode {
     }
 }
 
+fn cmd_av(args: &[String]) -> ExitCode {
+    if args.is_empty() {
+        return fail("av butuh subperintah: synth <berkas.cfg>", 2);
+    }
+    match args[0].as_str() {
+        "synth" => {
+            let mut file: Option<String> = None;
+            let mut start: Option<String> = None;
+            let mut seed: u64 = 0;
+            let mut max_depth: usize = 32;
+            let mut max_steps: usize = 1000;
+            let mut out: Option<String> = None;
+            let mut rate: u32 = DEFAULT_RATE;
+            let mut token_ms: u32 = DEFAULT_TOKEN_MS;
+            let mut i = 1;
+            while i < args.len() {
+                match args[i].as_str() {
+                    "--start" => match need_arg(args, &mut i, "--start") {
+                        Ok(v) => start = Some(v),
+                        Err(e) => return fail(&e, 2),
+                    },
+                    "--seed" => match need_arg(args, &mut i, "--seed") {
+                        Ok(v) => match v.parse::<u64>() {
+                            Ok(n) => seed = n,
+                            Err(_) => return fail(&format!("seed tidak valid: {:?}", v), 2),
+                        },
+                        Err(e) => return fail(&e, 2),
+                    },
+                    "--max-depth" => match need_arg(args, &mut i, "--max-depth") {
+                        Ok(v) => match parse_usize_arg(&v, "--max-depth") {
+                            Ok(n) if n > 0 => max_depth = n,
+                            _ => return fail(&format!("max-depth tidak valid: {:?}", v), 2),
+                        },
+                        Err(e) => return fail(&e, 2),
+                    },
+                    "--max-steps" => match need_arg(args, &mut i, "--max-steps") {
+                        Ok(v) => match parse_usize_arg(&v, "--max-steps") {
+                            Ok(n) if n > 0 => max_steps = n,
+                            _ => return fail(&format!("max-steps tidak valid: {:?}", v), 2),
+                        },
+                        Err(e) => return fail(&e, 2),
+                    },
+                    "--out" => match need_arg(args, &mut i, "--out") {
+                        Ok(v) => out = Some(v),
+                        Err(e) => return fail(&e, 2),
+                    },
+                    "--sample-rate" => match need_arg(args, &mut i, "--sample-rate") {
+                        Ok(v) => match v.parse::<u32>() {
+                            Ok(n) if n > 0 => rate = n,
+                            _ => return fail(&format!("sample-rate tidak valid: {:?}", v), 2),
+                        },
+                        Err(e) => return fail(&e, 2),
+                    },
+                    "--token-ms" => match need_arg(args, &mut i, "--token-ms") {
+                        Ok(v) => match v.parse::<u32>() {
+                            Ok(n) if n > 0 => token_ms = n,
+                            _ => return fail(&format!("token-ms tidak valid: {:?}", v), 2),
+                        },
+                        Err(e) => return fail(&e, 2),
+                    },
+                    other => {
+                        if other.starts_with("--") {
+                            return fail(&format!("opsi tidak dikenal untuk av synth: {}", other), 2);
+                        }
+                        if file.is_none() {
+                            file = Some(other.to_string());
+                        } else {
+                            return fail("av synth butuh satu <berkas.cfg>", 2);
+                        }
+                    }
+                }
+                i += 1;
+            }
+            let file = match file {
+                Some(f) => f,
+                None => return fail("av synth butuh <berkas.cfg>", 2),
+            };
+            let text = match std::fs::read_to_string(&file) {
+                Ok(t) => t,
+                Err(e) => return fail(&format!("gagal membaca {}: {}", file, e), 1),
+            };
+            let grammar = match parse_cfg(&text) {
+                Ok(g) => g,
+                Err(e) => {
+                    eprintln!("CFG_INVALID: {}", e);
+                    return ExitCode::from(2);
+                }
+            };
+            let start_sym = match start_symbol(&grammar, start.as_deref()) {
+                Ok(s) => s,
+                Err(e) => {
+                    eprintln!("CFG_INVALID: {}", e);
+                    return ExitCode::from(2);
+                }
+            };
+            let d = match derive(&grammar, &start_sym, seed, max_depth, max_steps) {
+                Ok(d) => d,
+                Err(e) => {
+                    eprintln!("CFG_INVALID: {}", e);
+                    return ExitCode::from(2);
+                }
+            };
+            let (wav, sum) = match synthesize(&d, rate, token_ms) {
+                Ok(v) => v,
+                Err(e) => return fail(&e, 2),
+            };
+            if let Some(path) = &out {
+                if let Err(e) = std::fs::write(path, &wav) {
+                    return fail(&format!("gagal menulis {}: {}", path, e), 1);
+                }
+            }
+            println!("AV_TEXT {}", d.text);
+            println!(
+                "AV_SYNTH tokens={} samples={} rate={} token_ms={} duration_ms={} wav_sha256={}",
+                sum.tokens, sum.samples, sum.rate, sum.token_ms, sum.duration_ms, sum.wav_sha256
+            );
+            if let Some(path) = &out {
+                println!("AV_WRITTEN path={} bytes={}", path, wav.len());
+            }
+            ExitCode::SUCCESS
+        }
+        other => fail(&format!("subperintah av tidak dikenal: {}", other), 2),
+    }
+}
+
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.is_empty() {
@@ -944,6 +1071,7 @@ fn main() -> ExitCode {
         "jsonl" => cmd_jsonl(&args[1..]),
         "cs" => cmd_cs(&args[1..]),
         "cfg" => cmd_cfg(&args[1..]),
+        "av" => cmd_av(&args[1..]),
         other => fail(&format!("perintah tidak dikenal: {} (pakai --help)", other), 2),
     }
 }

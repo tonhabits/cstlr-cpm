@@ -39,7 +39,11 @@ cmp "$TMP/cfgkg_a.txt" "$TMP/cfgkg_b.txt"
 ./target/release/cstlr jsonl export "$TMP/kg_a.db" --out "$TMP/kg_a.jsonl" >/dev/null
 ./target/release/cstlr jsonl export "$TMP/kg_b.db" --out "$TMP/kg_b.jsonl" >/dev/null
 cmp "$TMP/kg_a.jsonl" "$TMP/kg_b.jsonl"
-echo "DETERMINISME_OK trace=$(sha256sum "$TMP/trace_a.jsonl" | cut -d' ' -f1) tlr=$(sha256sum "$TMP/tlr_a.jsonl" | cut -d' ' -f1) datalog=$(sha256sum "$TMP/datalog_a.txt" | cut -d' ' -f1) cs=$(sha256sum "$TMP/cs_a.txt" | cut -d' ' -f1) cfg=$(sha256sum "$TMP/cfg_a.txt" | cut -d' ' -f1) cfgkg=$(sha256sum "$TMP/cfgkg_a.txt" | cut -d' ' -f1)"
+./target/release/cstlr av synth fixtures/grammar_campaign.cfg --start CAPTION --seed 7 --out "$TMP/av_a.wav" > "$TMP/av_a.txt"
+./target/release/cstlr av synth fixtures/grammar_campaign.cfg --start CAPTION --seed 7 --out "$TMP/av_b.wav" > "$TMP/av_b.txt"
+cmp "$TMP/av_a.wav" "$TMP/av_b.wav"
+cmp <(head -2 "$TMP/av_a.txt") <(head -2 "$TMP/av_b.txt")
+echo "DETERMINISME_OK trace=$(sha256sum "$TMP/trace_a.jsonl" | cut -d' ' -f1) tlr=$(sha256sum "$TMP/tlr_a.jsonl" | cut -d' ' -f1) datalog=$(sha256sum "$TMP/datalog_a.txt" | cut -d' ' -f1) cs=$(sha256sum "$TMP/cs_a.txt" | cut -d' ' -f1) cfg=$(sha256sum "$TMP/cfg_a.txt" | cut -d' ' -f1) cfgkg=$(sha256sum "$TMP/cfgkg_a.txt" | cut -d' ' -f1) av=$(sha256sum "$TMP/av_a.wav" | cut -d' ' -f1)"
 
 echo "-- LTC gate CLI tersedia"
 python3 scripts/ltc_gate.py --help >/dev/null

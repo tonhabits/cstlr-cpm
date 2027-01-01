@@ -368,6 +368,51 @@ set -e
 check_exit "cfgkg source kosong exit 2" "2" "$RC"
 check_contains "cfgkg source kosong pesan" "source kosong" "$OUT"
 
+# 12. Sintesis AV prosedural (av synth)
+OUT="$("$BIN" av synth fixtures/grammar_campaign.cfg --start CAPTION --seed 7 --out "$TMP/av.wav")"
+check_contains "av text" "AV_TEXT kesehatan naik baca selengkapnya" "$OUT"
+check_contains "av summary" "AV_SYNTH tokens=4 samples=6400 rate=8000 token_ms=200 duration_ms=800 wav_sha256=63bf740849e72637ea01455ed3f1ed03091e730e18f2f5ba7c5c863f77b7b24c" "$OUT"
+check_contains "av written" "AV_WRITTEN path=$TMP/av.wav bytes=12844" "$OUT"
+check_eq "av ukuran berkas" "12844" "$(wc -c < "$TMP/av.wav" | tr -d ' ')"
+check_eq "av header RIFF" "RIFF" "$(head -c 4 "$TMP/av.wav")"
+check_eq "av header WAVE" "WAVE" "$(dd if="$TMP/av.wav" bs=1 skip=8 count=4 2>/dev/null)"
+check_eq "av sha256 berkas" "63bf740849e72637ea01455ed3f1ed03091e730e18f2f5ba7c5c863f77b7b24c" "$(sha256sum "$TMP/av.wav" | cut -d' ' -f1)"
+OUT="$("$BIN" av synth fixtures/grammar_campaign.cfg --start CAPTION --seed 7 --out "$TMP/av2.wav")"
+cmp "$TMP/av.wav" "$TMP/av2.wav"
+ok "av determinisme lintas-run"
+OUT="$("$BIN" av synth fixtures/grammar_campaign.cfg --start HEADLINE --seed 1)"
+check_contains "av seed1 ringkas" "AV_SYNTH tokens=2 samples=3200 rate=8000 token_ms=200 duration_ms=400" "$OUT"
+if printf '%s' "$OUT" | grep -qF "AV_WRITTEN"; then bad "av tanpa --out tidak menulis"; else ok "av tanpa --out tidak menulis"; fi
+OUT="$("$BIN" av synth fixtures/grammar_campaign.cfg --start HEADLINE --seed 1 --sample-rate 16000 --token-ms 100)"
+check_contains "av rate 16000" "AV_SYNTH tokens=2 samples=3200 rate=16000 token_ms=100 duration_ms=200" "$OUT"
+set +e
+OUT="$("$BIN" av synth fixtures/grammar_campaign.cfg --start HEADLINE --seed 1 --sample-rate 0 2>&1)"
+RC=$?
+set -e
+check_exit "av rate 0 exit 2" "2" "$RC"
+set +e
+OUT="$("$BIN" av synth fixtures/grammar_campaign.cfg --start HEADLINE --seed 1 --token-ms 0 2>&1)"
+RC=$?
+set -e
+check_exit "av token-ms 0 exit 2" "2" "$RC"
+set +e
+OUT="$("$BIN" av synth "$TMP/undef.cfg" 2>&1)"
+RC=$?
+set -e
+check_exit "av cfg invalid exit 2" "2" "$RC"
+check_contains "av cfg invalid pesan" "CFG_INVALID:" "$OUT"
+set +e
+OUT="$("$BIN" av synth "$TMP/tidak-ada.cfg" 2>&1)"
+RC=$?
+set -e
+check_exit "av berkas hilang exit 1" "1" "$RC"
+set +e
+OUT="$("$BIN" av 2>&1)"
+RC=$?
+set -e
+check_exit "av tanpa subperintah exit 2" "2" "$RC"
+check_contains "av pesan subperintah" "av butuh subperintah" "$OUT"
+
 echo "RINGKASAN: $PASS lulus, $FAIL gagal"
 if [ "$FAIL" -ne 0 ]; then
   exit 1
