@@ -249,6 +249,43 @@ set -e
 check_exit "jsonl import rb1 tanpa source/time exit 2" "2" "$RC"
 check_contains "jsonl import pesan source/time" "wajib --source dan --time" "$OUT"
 
+# 9. CSP solver deterministik (cs solve)
+OUT="$("$BIN" cs solve fixtures/csp_campaign.csp)"
+check_contains "cs campaign optimal" "CS_OPTIMAL objective=20 nodes=89 backtracks=88" "$OUT"
+check_contains "cs campaign topik" "topik = 3" "$OUT"
+check_contains "cs campaign format" "format = 1" "$OUT"
+check_contains "cs campaign kanal" "kanal = 3" "$OUT"
+check_contains "cs campaign jadwal" "jadwal = 5" "$OUT"
+check_contains "cs campaign anggaran" "anggaran = 1" "$OUT"
+OUT="$("$BIN" cs solve fixtures/csp_unsat.csp)"
+check_contains "cs unsat core minimal" "CS_UNSAT core=c1,c2 nodes=1 backtracks=0" "$OUT"
+printf 'var x = 2, 4\nvar y = 1..3\nconstraint lin x + y == 5\nobjective min x + y\n' > "$TMP/min.csp"
+OUT="$("$BIN" cs solve "$TMP/min.csp")"
+check_contains "cs min optimal" "CS_OPTIMAL objective=5 " "$OUT"
+check_contains "cs min x" "x = 2" "$OUT"
+check_contains "cs min y" "y = 3" "$OUT"
+printf 'var x = 2, 4\nvar y = 1..3\nconstraint lin x + y == 5\n' > "$TMP/sat.csp"
+OUT="$("$BIN" cs solve "$TMP/sat.csp")"
+check_contains "cs sat tanpa objective" "CS_SAT nodes=" "$OUT"
+printf 'var x = 1..3\nconstraint neq x y\n' > "$TMP/bad.csp"
+set +e
+OUT="$("$BIN" cs solve "$TMP/bad.csp" 2>&1)"
+RC=$?
+set -e
+check_exit "cs invalid exit 2" "2" "$RC"
+check_contains "cs invalid pesan" "CS_INVALID: variabel tidak terdefinisi: y" "$OUT"
+set +e
+OUT="$("$BIN" cs solve "$TMP/tidak-ada.csp" 2>&1)"
+RC=$?
+set -e
+check_exit "cs berkas hilang exit 1" "1" "$RC"
+set +e
+OUT="$("$BIN" cs 2>&1)"
+RC=$?
+set -e
+check_exit "cs tanpa subperintah exit 2" "2" "$RC"
+check_contains "cs pesan subperintah" "cs butuh subperintah" "$OUT"
+
 echo "RINGKASAN: $PASS lulus, $FAIL gagal"
 if [ "$FAIL" -ne 0 ]; then
   exit 1

@@ -2,6 +2,7 @@ use cstlr_core::jsonl::{fact_to_jsonl, parse_fact_jsonl_line, rb1_jsonl_to_fact,
 use cstlr_core::kg::{parse_fact_line, Fact, Kg};
 use cstlr_core::sha256::{sha256_file, sha256_hex};
 use cstlr_core::trace::Trace;
+use cstlr_cs::{parse_csp, solve, Status};
 use cstlr_datalog::{evaluate, parse_program};
 use cstlr_tlr::{analyze, parse_tsv, results_to_kg_facts, AnalyzeParams};
 use std::process::ExitCode;
@@ -28,6 +29,7 @@ Pemakaian:\n\
   cstlr tlr to-kg <berkas.tsv> <db.sqlite> --source <s> --time <t> [opsi ambang]\n\
   cstlr jsonl export <db.sqlite> [--out <berkas.jsonl>] [--subject <s>] [--predicate <p>]\n\
   cstlr jsonl import <db.sqlite> <berkas.jsonl> [--format cstlr|rb1|rb3] [--source <s>] [--time <t>]\n\
+  cstlr cs solve <berkas.csp>\n\
 \n\
 Keluaran deterministik; tanpa dependensi crate eksternal; KG memakai libsqlite3 sistem via FFI.",
         VERSION
@@ -629,6 +631,53 @@ fn cmd_jsonl(args: &[String]) -> ExitCode {
     }
 }
 
+fn cmd_cs(args: &[String]) -> ExitCode {
+    if args.is_empty() {
+        return fail("cs butuh subperintah: solve <berkas.csp>", 2);
+    }
+    match args[0].as_str() {
+        "solve" => {
+            if args.len() != 2 {
+                return fail("cs solve butuh <berkas.csp>", 2);
+            }
+            let text = match std::fs::read_to_string(&args[1]) {
+                Ok(t) => t,
+                Err(e) => return fail(&format!("gagal membaca {}: {}", args[1], e), 1),
+            };
+            let csp = match parse_csp(&text) {
+                Ok(c) => c,
+                Err(e) => {
+                    eprintln!("CS_INVALID: {}", e);
+                    return ExitCode::from(2);
+                }
+            };
+            let res = solve(&csp);
+            match res.status {
+                Status::Sat { assignment, objective } => {
+                    for (name, val) in &assignment {
+                        println!("{} = {}", name, val);
+                    }
+                    match objective {
+                        Some(obj) => println!(
+                            "CS_OPTIMAL objective={} nodes={} backtracks={}",
+                            obj, res.nodes, res.backtracks
+                        ),
+                        None => println!("CS_SAT nodes={} backtracks={}", res.nodes, res.backtracks),
+                    }
+                }
+                Status::Unsat { core } => println!(
+                    "CS_UNSAT core={} nodes={} backtracks={}",
+                    core.join(","),
+                    res.nodes,
+                    res.backtracks
+                ),
+            }
+            ExitCode::SUCCESS
+        }
+        other => fail(&format!("subperintah cs tidak dikenal: {}", other), 2),
+    }
+}
+
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.is_empty() {
@@ -667,6 +716,7 @@ fn main() -> ExitCode {
         "tlr" => cmd_tlr(&args[1..]),
         "datalog" => cmd_datalog(&args[1..]),
         "jsonl" => cmd_jsonl(&args[1..]),
+        "cs" => cmd_cs(&args[1..]),
         other => fail(&format!("perintah tidak dikenal: {} (pakai --help)", other), 2),
     }
 }

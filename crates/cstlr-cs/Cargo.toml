@@ -1,0 +1,8 @@
+[package]
+name = "cstlr-cs"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "CSTLR-CPM constraint solver: deterministic finite-domain CSP with branch-and-bound and minimal unsat core (std-only)"
+
+[dependencies]

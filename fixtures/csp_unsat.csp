@@ -1,0 +1,6 @@
+# Rencana tidak layak: a < b dan b < a; forbid a 1 tidak relevan (core minimal c1,c2).
+var a = 1, 2, 3
+var b = 1, 2, 3
+constraint lt a b
+constraint lt b a
+constraint forbid a 1

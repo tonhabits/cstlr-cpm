@@ -1,0 +1,16 @@
+# Rencana kampanye deterministik (CSTLR-CPM CS):
+# topik 1=beras 2=energi 3=kesehatan 4=digital; format 1=artikel 2=video 3=thread;
+# kanal 1=blog 2=video 3=social; jadwal 1..5 (hari); anggaran 1..5 (unit).
+var topik = 1, 2, 3, 4
+var format = 1, 2, 3
+var kanal = 1, 2, 3
+var jadwal = 1..5
+var anggaran = 1..5
+# Hard constraint: thread (3) belum punya sumber KG; topik != format; topik <= kanal.
+constraint forbid format 3
+constraint neq topik format
+constraint le topik kanal
+constraint lin topik + 2 * anggaran <= 10
+constraint lin jadwal + anggaran >= 5
+# Objective: relevansi x3 + kanal x2 + jadwal.
+objective max 3 * topik + 2 * kanal + jadwal

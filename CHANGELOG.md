@@ -3,6 +3,14 @@
 Semua perubahan penting proyek ini dicatat di berkas ini.
 Format mengikuti Keep a Changelog; versi mengikuti Semantic Versioning.
 
+## [Unreleased] — Sprint 2: CSP solver deterministik (cstlr-cs)
+
+### Added
+
+- Crate baru `cstlr-cs` (std-only): solver CSP domain-hingga deterministik — parser format `.csp` (`var`, `constraint eq|neq|lt|le|gt|ge`, `forbid`, `lin ... <=|>=|==`, `objective max|min`), propagasi arc-consistency untuk constraint biner + batas interval untuk constraint linier, backtracking dengan branch-and-bound untuk objective linier, dan **minimal unsat core** (deletion filter) saat tidak layak; tanpa jam/RNG/jaringan, urutan variabel deklarasi + nilai menaik.
+- CLI `cstlr cs solve <berkas.csp>`: mencetak penugasan `nama = nilai` terurut + `CS_OPTIMAL objective=N nodes=X backtracks=Y` (dengan objective), `CS_SAT nodes=X backtracks=Y` (tanpa objective), atau `CS_UNSAT core=c1,c2 nodes=X backtracks=Y`; galat `CS_INVALID: ...` (exit 2) untuk format invalid, exit 1 untuk berkas hilang.
+- Fixture `fixtures/csp_campaign.csp` (5 variabel, 5 constraint, objective max → `objective=20`, topik=3 format=1 kanal=3 jadwal=5 anggaran=1) dan `fixtures/csp_unsat.csp` (core minimal `c1,c2`); 5 unit test `cstlr-cs` (total 48) + 16 cek acceptance baru (total 108 cek) + determinisme `cs solve` di `scripts/verify.sh`.
+
 ## [0.2.0] - 2027-01-01 — Sprint 1: Datalog semi-naive + negasi terstratifikasi, aturan TLR → KG, jembatan JSONL
 
 ### Added

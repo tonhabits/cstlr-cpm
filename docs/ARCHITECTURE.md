@@ -1,4 +1,4 @@
-# Arsitektur CSTLR-CPM (Sprint 0–1)
+# Arsitektur CSTLR-CPM (Sprint 0–1, Sprint 2 CSP)
 
 CSTLR-CPM adalah lapisan deterministik nol-LLM untuk klaster red-bean. Sprint 0 membangun fondasi yang dapat diverifikasi ulang: bukti langkah (proof trace), penyimpanan fakta (knowledge graph), dan validasi sinyal tren (TLR). Tidak ada perubahan pada arsitektur `red-bean-1` atau `red-bean-3`.
 
@@ -9,7 +9,8 @@ CSTLR-CPM adalah lapisan deterministik nol-LLM untuk klaster red-bean. Sprint 0 
 | `cstlr-core` | SHA-256, proof-trace hash chain, KG SQLite (FFI) | std + `libsqlite3` sistem |
 | `cstlr-tlr` | Kleinberg burst, z-score lintas sumber, Shannon entropy + TTR anti-slop, pipeline `analyze` | `cstlr-core` |
 | `cstlr-datalog` | Datalog semi-naive + negasi terstratifikasi (std-only, deterministik) | std |
-| `cstlr` | CLI tunggal | `cstlr-core`, `cstlr-tlr`, `cstlr-datalog` |
+| `cstlr-cs` | CSP domain-hingga: branch-and-bound + minimal unsat core (std-only, deterministik) | std |
+| `cstlr` | CLI tunggal | `cstlr-core`, `cstlr-tlr`, `cstlr-datalog`, `cstlr-cs` |
 
 ## 1. SHA-256 (`cstlr-core::sha256`)
 
@@ -125,6 +126,7 @@ Penolakan mencantumkan alasan deterministik (`terlalu pendek`, `ttr rendah`, `en
 | `datalog <program.dl> [--derived]` | fakta `pred(a, b).` + `DATALOG_OK facts=N derived=M strata=K` |
 | `jsonl export <db> [--out <f>] [--subject <s>] [--predicate <p>]` | JSONL kanonik + `JSONL_EXPORT facts=N [path=<f>]` |
 | `jsonl import <db> <f> [--format cstlr\|rb1\|rb3] [--source <s>] [--time <t>]` | `JSONL_IMPORT facts=N added=X existed=Y` |
+| `cs solve <berkas.csp>` | penugasan `nama = nilai` + `CS_OPTIMAL objective=N nodes=X backtracks=Y` / `CS_SAT ...` / `CS_UNSAT core=c1,c2 ...` |
 
 Kode keluar: 0 sukses, 1 galat runtime/verifikasi, 2 galat pemakaian. Galat runtime ke stderr dengan prefiks `CSTLR ERROR:` (atau `TRACE_INVALID:` untuk verifikasi trace).
 
@@ -138,7 +140,7 @@ Kode keluar: 0 sukses, 1 galat runtime/verifikasi, 2 galat pemakaian. Galat runt
 
 - Sprint 0 (selesai, v0.1.0): fondasi core, TLR, CLI, tes deterministik, LTC gate + CI.
 - Sprint 1 (selesai, v0.2.0): Datalog semi-naive + negasi terstratifikasi, aturan TLR → KG, jembatan JSONL red-bean-1/red-bean-3, 43 unit test + 92 cek acceptance, rilis biner Linux/Windows.
-- Sprint berikutnya: CSP (Z3/OR-Tools), CPM CFG + sintesis AV, integrasi KG ke TLR (fakta sebagai evidence), perluasan fixture.
+- Sprint 2 (berjalan, v0.3.0): CSP solver deterministik (`cstlr-cs`, selesai); CPM CFG + sintesis AV, integrasi KG ke TLR, perluasan fixture menyusul.
 
 ## 8. Datalog (`cstlr-datalog`)
 
@@ -175,3 +177,20 @@ Ekspor/impor fakta KG sebagai JSONL kanonik; jembatan read-only dari red-bean-1/
 - **Format `rb1`**: baris `{"instruction":"...","numbers":"..."}` (fakta vault red-bean-1) → fakta KG `instruction | rb1_fact | numbers | <source> | <time>`; wajib `--source`/`--time`.
 - **Format `rb3`**: baris `{"type":"fact","proposition":"..."}` → `proposition | rb3_fact | asserted | <source> | <time>`; baris `{"type":"rule","premises":"a,b","conclusion":"c"}` → `c | rb3_rule | a,b | <source> | <time>`; wajib `--source`/`--time`.
 - **Fixture**: `fixtures/rb1_facts.jsonl` (3 fakta) dan `fixtures/rb3_knowledge.jsonl` (2 fakta + 1 aturan); round-trip `tlr to-kg` → `jsonl export` → `jsonl import` menghasilkan 18 fakta identik.
+
+## 11. CSP solver (`cstlr-cs`)
+
+Solver CSP domain-hingga deterministik std-only untuk merumuskan solusi/kampanye sebagai constraint (pengganti Z3/OR-Tools di lingkungan tanpa dependensi eksternal; semantik sama: variabel + domain + hard constraint + objective linier + bukti).
+
+- **Format `.csp`** (baris `#` komentar):
+  - `var NAME = a..b` (rentang inklusif) atau `var NAME = v1, v2, ...` (daftar bilangan bulat; diurutkan & diduplikasi).
+  - `constraint eq|neq|lt|le|gt|ge X Y` — relasi biner atas nilai variabel.
+  - `constraint forbid X V` — variabel `X` tidak boleh bernilai `V`.
+  - `constraint lin TERMS <=|>=|== RHS` — ekspresi linier (`X`, `2 * X`, `+`, `-`) terhadap konstanta.
+  - `objective max|min TERMS` — objective linier opsional.
+  - Constraint diberi id berurutan `c1`, `c2`, ... sesuai urutan baris.
+- **Solver**: propagasi sampai fixpoint — `forbid` membuang nilai, relasi biner melakukan arc-consistency atas pasangan domain, constraint linier memeriksa batas interval dan membuang nilai yang tidak punya dukungan; lalu backtracking deterministik (variabel urut deklarasi, nilai menaik) dengan branch-and-bound untuk objective linier (prune bila batas ≤ best untuk `max` / ≥ best untuk `min`, sehingga solusi optimal pertama adalah yang leksikografis terkecil). Tanpa jam, RNG, atau jaringan.
+- **Minimal unsat core**: bila tidak ada solusi, deletion filter berurutan atas id constraint menghasilkan subset minimal yang tetap tidak layak (contoh `fixtures/csp_unsat.csp` → `core=c1,c2`).
+- **Keluaran CLI**: `cstlr cs solve <berkas.csp>` mencetak `nama = nilai` terurut alfabetis lalu `CS_OPTIMAL objective=N nodes=X backtracks=Y` (dengan objective), `CS_SAT nodes=X backtracks=Y` (tanpa objective), atau `CS_UNSAT core=... nodes=X backtracks=Y`; exit 0 untuk hasil valid (termasuk UNSAT), exit 2 untuk format invalid (`CS_INVALID: ...`), exit 1 untuk berkas hilang.
+- **Fixture**: `fixtures/csp_campaign.csp` (5 variabel, 5 constraint, objective max → `objective=20`, topik=3 format=1 kanal=3 jadwal=5 anggaran=1) dan `fixtures/csp_unsat.csp` (core minimal `c1,c2`).
+
