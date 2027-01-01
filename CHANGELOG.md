@@ -3,7 +3,7 @@
 Semua perubahan penting proyek ini dicatat di berkas ini.
 Format mengikuti Keep a Changelog; versi mengikuti Semantic Versioning.
 
-## [Unreleased] — Sprint 4: CFG ber-grounding KG (`cfg derive-grounded`) + grafis prosedural (`av frame`)
+## [0.5.0] - 2027-01-01 — Sprint 4: CFG ber-grounding KG (`cfg derive-grounded`) + grafis prosedural (`av frame`) + benchmark 12 tugas
 
 ### Added
 
