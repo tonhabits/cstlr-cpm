@@ -631,6 +631,20 @@ RC=$?
 set -e
 check_exit "kg verify tanpa db exit 2" "2" "$RC"
 
+# --- Sprint 6: benchmark realdata #2 (World Bank IT.NET.USER.ZS) ---
+rows2=$(grep -vc '^#' fixtures/worldbank_internet_users_2019_2023_2dp.txt || true)
+check_contains "realdata2 fixture 50 baris" "50" "$rows2"
+check_contains "realdata2 header indikator" "IT.NET.USER.ZS" "$(head -1 fixtures/worldbank_internet_users_2019_2023_2dp.txt)"
+check_contains "realdata2 indonesia 2023" "Indonesia | 2023 | 69.21" "$(cat fixtures/worldbank_internet_users_2019_2023_2dp.txt)"
+check_contains "realdata2 nigeria 2019" "Nigeria | 2019 | 29.74" "$(cat fixtures/worldbank_internet_users_2019_2023_2dp.txt)"
+set +e
+OUT2="$(bash scripts/benchmark_realdata_internet.sh "$BIN" 2>&1)"
+RC2=$?
+set -e
+check_exit "benchmark realdata2 exit 0" "0" "$RC2"
+check_contains "benchmark realdata2 ringkasan" "REALDATA2_RINGKASAN: 11 lulus, 0 gagal" "$OUT2"
+check_contains "benchmark realdata2 ok" "REALDATA2_OK facts=50" "$OUT2"
+
 echo "RINGKASAN: $PASS lulus, $FAIL gagal"
 if [ "$FAIL" -ne 0 ]; then
   exit 1

@@ -21,6 +21,9 @@ bash scripts/benchmark_cstlr.sh target/release/cstlr
 echo "-- benchmark data nyata (World Bank IT.NET.BBND.P2)"
 bash scripts/benchmark_realdata.sh target/release/cstlr
 
+echo "-- benchmark data nyata #2 (World Bank IT.NET.USER.ZS)"
+bash scripts/benchmark_realdata_internet.sh target/release/cstlr
+
 echo "-- determinisme lintas-run"
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/cstlr-verify.XXXXXX")"
 trap 'rm -rf "$TMP"' EXIT
