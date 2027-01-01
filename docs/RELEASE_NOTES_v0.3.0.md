@@ -24,7 +24,9 @@ Sprint 2 melengkapi mesin deterministik nol-LLM CSTLR-CPM dengan solver CSP, eng
 - `bash tests/accept.sh target/release/cstlr` diulang 10x: 10/10 `RINGKASAN: 175 lulus, 0 gagal`.
 - `python3 scripts/ltc_gate.py`: OK (profil red-bean, freepi dilarang).
 - CI GitHub Actions: `verify` success, `ltc-acceptance` success.
-- Smoke rilis dari arsip terunduh: dicatat pada pembaruan rilis setelah aset `cstlr-v0.3.0-*` terunggah dan diuji (sha256sum -c, sidecar, `version` → `cstlr 0.3.0`, dan perintah Sprint 2 dari biner arsip).
+- GitHub Release `v0.3.0` (tag di main `646d693`): `release-binaries` run 53114325984 **success** → 4 aset: `cstlr-v0.3.0-linux-x86_64.tar.gz` (452.264 B) + `.sha256`, `cstlr-v0.3.0-windows-x86_64.zip` (983.811 B) + `.sha256`.
+- Unduh ke direktori bersih + `sha256sum -c` kedua sidecar: **OK**. Ekstrak: Linux `cstlr` 954.184 B; Windows `cstlr.exe` 1.149.440 B PE32+ x86-64 + `sqlite3.dll` + `fixtures/` (9 berkas) + README + LICENSE.
+- Smoke dari biner arsip Linux (di direktori arsip): `version` → `cstlr 0.3.0`; `trace-demo` → 6 baris; `datalog fixtures/datalog_sample.dl` → `DATALOG_OK facts=26 derived=19 strata=2`; `tlr analyze fixtures/tlr_sample.tsv` → 3 baris; `cs solve fixtures/csp_campaign.csp` → `CS_OPTIMAL objective=20 nodes=89 backtracks=88`; `cs solve fixtures/csp_unsat.csp` → `CS_UNSAT core=c1,c2 nodes=1 backtracks=0`; `cfg derive --start CAPTION --seed 7` → `CFG_TEXT kesehatan naik baca selengkapnya`; `cfg derive-kg` → `CFG_KG facts=10 added=10 existed=0`; `av synth --out smoke.wav` → `AV_SYNTH tokens=4 samples=6400 rate=8000 token_ms=200 duration_ms=800 wav_sha256=63bf740849e72637ea01455ed3f1ed03091e730e18f2f5ba7c5c863f77b7b24c` (`AV_WRITTEN bytes=12844`); `tlr kg-load` → `TLR_KG_LOAD facts=45 added=45 existed=0`; `tlr analyze-kg` → 3 baris sha256 `39b37d79d301a40999e90fd652f25c28dabf71d70c6cb6ba7c840999d4fd0913` (sama dengan `tlr analyze` dan `DETERMINISME_OK`).
 
 ## Catatan
 
