@@ -21,7 +21,10 @@ Sprint 4 menegakkan prinsip "tanpa klaim tanpa provenance" pada engine CFG (kont
 - `bash tests/accept.sh target/release/cstlr` diulang 3x: 3/3 `RINGKASAN: 221 lulus, 0 gagal`.
 - `python3 scripts/ltc_gate.py`: OK (profil red-bean, freepi dilarang).
 - CI GitHub Actions: `verify` success, `ltc-acceptance` success.
-- Smoke rilis dari arsip terunduh: dicatat pada pembaruan rilis setelah aset `cstlr-v0.5.0-*` terunggah dan diuji (sha256sum -c, sidecar, `version` → `cstlr 0.5.0`, perintah Sprint 2–4 + `serve` dari biner arsip).
+- GitHub Release `v0.5.0` (tag di main `52de45d`): `release-binaries` run 53138078422 **success** → 4 aset: `cstlr-v0.5.0-linux-x86_64.tar.gz` (489.135 B) + `.sha256`, `cstlr-v0.5.0-windows-x86_64.zip` (1.021.639 B) + `.sha256`.
+- Unduh ke direktori bersih + `sha256sum -c` kedua sidecar: **OK**. Ekstrak: Linux `cstlr` 1.038.512 B; Windows `cstlr.exe` 890.880 B PE32+ x86-64 + `sqlite3.dll` 1.149.440 B + `fixtures/` (11 berkas) + README + LICENSE.
+- Smoke dari biner arsip Linux (di direktori arsip): `version` → `cstlr 0.5.0`; `kg import smoke_ground.sqlite fixtures/grounding_facts.txt` → `KG_IMPORT added=13 existed=0`; `cfg derive-grounded … CAPTION seed 7` → `CFG_DERIVED steps=5 leaves=4 seed=7 start=CAPTION text_sha256=bd73b03c8d7af7d09e299f833e6537921ecf7a140e9d7fac94424c37da57fdce` + `CFG_GROUNDED facts=13 terminals=14 alternatives=14`; `av frame … --out smoke.pgm` → `AV_FRAME width=64 height=64 pixels=4096 cell=8 seed=7 noise_seed=13651448669608277975 … pgm_sha256=0d2ca968194444e66f98c801a2fb4ae82b776aa6392737c32135f02e7c76f64a` + `AV_WRITTEN path=smoke.pgm bytes=4109`; `cs solve fixtures/csp_bench.csp` → `CS_OPTIMAL objective=30 nodes=314 backtracks=313`; `tlr kg-load` → `TLR_KG_LOAD facts=45 added=45 existed=0`; `scripts/benchmark_cstlr.sh <biner arsip>` → `BENCH_RINGKASAN: 16 lulus, 0 gagal` + `BENCH_OK tasks=12`.
+- Smoke `serve` dari biner arsip (`serve smoke_tlr.sqlite --bind 127.0.0.1:0 --max-requests 3`): `SERVE_LISTEN addr=127.0.0.1:41195`; `GET /health` → `{"status":"ok","service":"cstlr","version":"0.5.0"}`; `GET /tlr/analyze` → `"count":3`; `GET /kg/count` → `{"facts":45}`; `SERVE_DONE requests=3`, exit 0.
 
 ## Catatan
 
