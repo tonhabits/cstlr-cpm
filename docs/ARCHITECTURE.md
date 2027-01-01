@@ -112,7 +112,7 @@ Penolakan mencantumkan alasan deterministik (`terlalu pendek`, `ttr rendah`, `en
 
 | Perintah | Keluaran sukses |
 |---|---|
-| `version` | `cstlr 0.6.0` |
+| `version` | `cstlr 0.7.0` |
 | `hash <teks>` | hex SHA-256 |
 | `hash-file <berkas>` | hex SHA-256 |
 | `trace-demo [--out <f>]` | JSONL atau `TRACE_WRITTEN steps=N head=<hash> path=<f>` |
@@ -246,7 +246,7 @@ Server HTTP/1.1 minimal std-only (`std::net::TcpListener`) untuk mengakses KG da
 
 - **Pemakaian**: `cstlr serve <db.sqlite> [--bind <addr:port>] [--max-requests <n>]`; default bind `127.0.0.1:8080`. Setelah bind, mencetak `SERVE_LISTEN addr=<ip:port> db=<path>` (port 0 → port ephemeral yang diberikan OS), lalu per koneksi `SERVE_REQ <status> <request line>` (atau `SERVE_REQ_ERR ...`), dan `SERVE_DONE requests=N` saat berhenti (`--max-requests` untuk pengujian/terminasi deterministik).
 - **Endpoint (GET saja)**:
-  - `/health` → `{"status":"ok","service":"cstlr","version":"0.6.0"}`.
+  - `/health` → `{"status":"ok","service":"cstlr","version":"0.7.0"}`.
   - `/kg/count` → `{"facts":N}`.
   - `/kg/query[?subject=<s>&predicate=<p>]` → `{"count":N,"facts":[{subject,predicate,object,source,time,evidence_hash},...]}` terurut sesuai `kg query`; parameter asing → 400 `{"error":"parameter tidak dikenal: ..."}`.
   - `/tlr/analyze` → membaca fakta `tlr_sample`/`tlr_text` dari KG (lihat §14), menjalankan pipeline `analyze` dengan `AnalyzeParams::default()`, dan mengembalikan `{"count":N,"results":[<TrendResult kanonik>,...]}` (subjek urut alfabetis, sama dengan `tlr analyze-kg`); parameter asing → 400; KG kosong → `{"count":0,"results":[]}`.

@@ -38,7 +38,7 @@ cd "$ROOT"
 
 # 1. version & help
 OUT="$("$BIN" version)"
-check_eq "version" "cstlr 0.6.0" "$OUT"
+check_eq "version" "cstlr 0.7.0" "$OUT"
 OUT="$("$BIN" --help)"
 check_contains "help memuat pemakaian" "Pemakaian:" "$OUT"
 
@@ -482,7 +482,7 @@ http_get() {
 }
 OUT="$(http_get /health 2>&1 || true)"
 check_contains "serve health status" "HTTP/1.1 200 OK" "$OUT"
-check_contains "serve health body" '{"status":"ok","service":"cstlr","version":"0.6.0"}' "$OUT"
+check_contains "serve health body" '{"status":"ok","service":"cstlr","version":"0.7.0"}' "$OUT"
 OUT="$(http_get /kg/count 2>&1 || true)"
 check_contains "serve kg count" '{"facts":45}' "$OUT"
 OUT="$(http_get "/kg/query?predicate=tlr_text&subject=beras" 2>&1 || true)"

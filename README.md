@@ -149,11 +149,12 @@ Gate memakai LTC service Zona A (`127.0.0.1:8795`, override `LTC_URL`/`LTC_TOKEN
 
 ## Status
 
-- Versi: **0.6.0** (Sprint 5, 1 Jan 2027) — lihat [CHANGELOG.md](CHANGELOG.md) dan [docs/RELEASE_NOTES_v0.6.0.md](docs/RELEASE_NOTES_v0.6.0.md).
+- Versi: **0.7.0** (Sprint 6, 1 Jan 2027) — lihat [CHANGELOG.md](CHANGELOG.md) dan [docs/RELEASE_NOTES_v0.7.0.md](docs/RELEASE_NOTES_v0.7.0.md).
 - Lisensi: Apache-2.0 (lihat [LICENSE](LICENSE)).
 
 ## Rilis
 
+- **v0.7.0 (Sprint 6)** — benchmark data nyata kedua World Bank `IT.NET.USER.ZS` (50 fakta, 12 assertion) + `kg verify` round-trip JSONL di kedua benchmark realdata + `docs/QUALITY.md` + `docs/INSIGHTS.md` + aset visual; biner Linux/Windows + checksum di GitHub Release: `cstlr-v0.7.0-linux-x86_64.tar.gz` (+ `.sha256`) dan `cstlr-v0.7.0-windows-x86_64.zip` (+ `.sha256`, berisi `cstlr.exe` + `sqlite3.dll` + `fixtures/`). Catatan rilis: [docs/RELEASE_NOTES_v0.7.0.md](docs/RELEASE_NOTES_v0.7.0.md).
 - **v0.6.0 (Sprint 5)** — benchmark data nyata World Bank `IT.NET.BBND.P2` (50 fakta, 11 assertion) + verifikasi integritas KG (`kg verify`); biner Linux/Windows + checksum di GitHub Release: `cstlr-v0.6.0-linux-x86_64.tar.gz` (+ `.sha256`) dan `cstlr-v0.6.0-windows-x86_64.zip` (+ `.sha256`, berisi `cstlr.exe` + `sqlite3.dll` + `fixtures/`). Catatan rilis: [docs/RELEASE_NOTES_v0.6.0.md](docs/RELEASE_NOTES_v0.6.0.md).
 - **v0.5.0 (Sprint 4)** — CFG ber-grounding KG (`cfg derive-grounded`) + grafis prosedural (`av frame`, value-noise PGM) + benchmark deterministik 12 tugas; biner Linux/Windows + checksum di GitHub Release: `cstlr-v0.5.0-linux-x86_64.tar.gz` (+ `.sha256`) dan `cstlr-v0.5.0-windows-x86_64.zip` (+ `.sha256`, berisi `cstlr.exe` + `sqlite3.dll` + `fixtures/`). Catatan rilis: [docs/RELEASE_NOTES_v0.5.0.md](docs/RELEASE_NOTES_v0.5.0.md).
 - **v0.4.0 (Sprint 3)** — HTTP lokal `cstlr serve` (`/health`, `/kg/count`, `/kg/query`, `/tlr/analyze`) + benchmark deterministik 10 tugas (`scripts/benchmark_cstlr.sh`, `fixtures/csp_bench.csp`, `docs/BENCHMARK_V1.md`); biner Linux/Windows + checksum di GitHub Release: `cstlr-v0.4.0-linux-x86_64.tar.gz` (+ `.sha256`) dan `cstlr-v0.4.0-windows-x86_64.zip` (+ `.sha256`, berisi `cstlr.exe` + `sqlite3.dll` + `fixtures/`). Catatan rilis: [docs/RELEASE_NOTES_v0.4.0.md](docs/RELEASE_NOTES_v0.4.0.md).

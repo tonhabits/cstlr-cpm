@@ -3,7 +3,7 @@
 Semua perubahan penting proyek ini dicatat di berkas ini.
 Format mengikuti Keep a Changelog; versi mengikuti Semantic Versioning.
 
-## [Unreleased] — Dokumentasi visual README (`docs/assets/`) + `docs/QUALITY.md` + `docs/INSIGHTS.md`
+## [0.7.0] - 2027-01-01 — Sprint 6: realdata #2 World Bank `IT.NET.USER.ZS` + `kg verify` round-trip JSONL + `docs/QUALITY.md` + `docs/INSIGHTS.md` + aset visual
 
 ### Added
 
