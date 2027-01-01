@@ -1,4 +1,5 @@
 pub mod antislop;
+pub mod kg_io;
 pub mod kleinberg;
 pub mod to_kg;
 pub mod zscore;
@@ -8,6 +9,7 @@ use cstlr_core::sha256::sha256_hex;
 use kleinberg::{kleinberg_burst, KleinbergParams};
 use std::collections::{BTreeMap, BTreeSet};
 use zscore::{zscore_sources, SourceCount};
+pub use kg_io::{inputs_to_kg_facts, kg_facts_to_inputs, INPUT_PREDICATES as TLR_KG_INPUT_PREDICATES};
 pub use to_kg::{results_to_kg_facts, to_kg_facts, RULES as TLR_KG_RULES};
 
 #[derive(Clone, Debug, PartialEq)]

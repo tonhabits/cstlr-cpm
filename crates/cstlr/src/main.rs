@@ -6,7 +6,7 @@ use cstlr_cpm::av::{synthesize, DEFAULT_RATE, DEFAULT_TOKEN_MS};
 use cstlr_cpm::{derive, parse_cfg, provenance_facts, render_tree, start_symbol};
 use cstlr_cs::{parse_csp, solve, Status};
 use cstlr_datalog::{evaluate, parse_program};
-use cstlr_tlr::{analyze, parse_tsv, results_to_kg_facts, AnalyzeParams};
+use cstlr_tlr::{analyze, inputs_to_kg_facts, kg_facts_to_inputs, parse_tsv, results_to_kg_facts, AnalyzeParams};
 use std::process::ExitCode;
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -29,6 +29,8 @@ Pemakaian:\n\
   cstlr tlr analyze <berkas.tsv> [--z-min <f>] [--k <n>] [--lambda0 <f>] [--lambda1 <f>] [--gamma <f>] [--sigma <f>] [--min-tokens <n>] [--min-ttr <f>] [--min-entropy <f>]\n\
   cstlr datalog <program.dl> [--derived]\n\
   cstlr tlr to-kg <berkas.tsv> <db.sqlite> --source <s> --time <t> [opsi ambang]\n\
+  cstlr tlr kg-load <berkas.tsv> <db.sqlite> --source <s> --time <t>\n\
+  cstlr tlr analyze-kg <db.sqlite> [opsi ambang]\n\
   cstlr jsonl export <db.sqlite> [--out <berkas.jsonl>] [--subject <s>] [--predicate <p>]\n\
   cstlr jsonl import <db.sqlite> <berkas.jsonl> [--format cstlr|rb1|rb3] [--source <s>] [--time <t>]\n\
   cstlr cs solve <berkas.csp>\n\
@@ -315,11 +317,146 @@ fn cmd_kg(args: &[String]) -> ExitCode {
     }
 }
 
+fn cmd_tlr_kg(sub: &str, args: &[String]) -> ExitCode {
+    let load = sub == "kg-load";
+    let mut positional: Vec<String> = Vec::new();
+    let mut source: Option<String> = None;
+    let mut time: Option<String> = None;
+    let mut params = AnalyzeParams::default();
+    let mut i = 0;
+    while i < args.len() {
+        let name = args[i].as_str();
+        match name {
+            "--source" if load => match need_arg(args, &mut i, name) {
+                Ok(v) => source = Some(v),
+                Err(e) => return fail(&e, 2),
+            },
+            "--time" if load => match need_arg(args, &mut i, name) {
+                Ok(v) => time = Some(v),
+                Err(e) => return fail(&e, 2),
+            },
+            "--z-min" | "--k" | "--lambda0" | "--lambda1" | "--gamma" | "--sigma" | "--min-tokens" | "--min-ttr" | "--min-entropy"
+                if !load =>
+            {
+                let value = match need_arg(args, &mut i, name) {
+                    Ok(v) => v,
+                    Err(e) => return fail(&e, 2),
+                };
+                let res: Result<(), String> = match name {
+                    "--z-min" => parse_f64_arg(&value, name).map(|v| params.z_min = v),
+                    "--k" => parse_usize_arg(&value, name).map(|v| params.k = v),
+                    "--lambda0" => parse_f64_arg(&value, name).map(|v| params.kleinberg.lambda0 = v),
+                    "--lambda1" => parse_f64_arg(&value, name).map(|v| params.kleinberg.lambda1 = v),
+                    "--gamma" => parse_f64_arg(&value, name).map(|v| params.kleinberg.gamma = v),
+                    "--sigma" => parse_f64_arg(&value, name).map(|v| params.kleinberg.sigma = v),
+                    "--min-tokens" => parse_usize_arg(&value, name).map(|v| params.antislop.min_tokens = v),
+                    "--min-ttr" => parse_f64_arg(&value, name).map(|v| params.antislop.min_ttr = v),
+                    _ => parse_f64_arg(&value, name).map(|v| params.antislop.min_entropy = v),
+                };
+                if let Err(e) = res {
+                    return fail(&e, 2);
+                }
+            }
+            other => {
+                if other.starts_with("--") {
+                    return fail(&format!("opsi tidak dikenal untuk tlr {}: {}", sub, other), 2);
+                }
+                positional.push(other.to_string());
+            }
+        }
+        i += 1;
+    }
+    if load {
+        if positional.len() != 2 {
+            return fail("tlr kg-load butuh <berkas.tsv> <db.sqlite>", 2);
+        }
+        let source = match source {
+            Some(s) => s,
+            None => return fail("tlr kg-load wajib --source <s>", 2),
+        };
+        let time = match time {
+            Some(t) => t,
+            None => return fail("tlr kg-load wajib --time <t>", 2),
+        };
+        let text = match std::fs::read_to_string(&positional[0]) {
+            Ok(t) => t,
+            Err(e) => return fail(&format!("gagal membaca {}: {}", positional[0], e), 1),
+        };
+        let inputs = match parse_tsv(&text) {
+            Ok(v) => v,
+            Err(e) => return fail(&e, 1),
+        };
+        let facts = match inputs_to_kg_facts(&inputs, &source, &time) {
+            Ok(f) => f,
+            Err(e) => return fail(&e, 2),
+        };
+        let kg = match Kg::open(&positional[1]) {
+            Ok(k) => k,
+            Err(e) => return fail(&e, 1),
+        };
+        return match kg.import_facts(&facts) {
+            Ok((added, existed)) => {
+                println!("TLR_KG_LOAD facts={} added={} existed={}", facts.len(), added, existed);
+                ExitCode::SUCCESS
+            }
+            Err(e) => fail(&e, 1),
+        };
+    }
+    if positional.len() != 1 {
+        return fail("tlr analyze-kg butuh <db.sqlite>", 2);
+    }
+    if params.k == 0 {
+        return fail("--k minimal 1", 2);
+    }
+    if params.kleinberg.lambda0 <= 0.0 || params.kleinberg.lambda1 <= 0.0 || params.kleinberg.lambda1 < params.kleinberg.lambda0 {
+        return fail("lambda0/lambda1 harus > 0 dan lambda1 >= lambda0", 2);
+    }
+    if params.kleinberg.gamma < 0.0 || params.kleinberg.sigma <= 0.0 {
+        return fail("gamma harus >= 0 dan sigma > 0", 2);
+    }
+    let kg = match Kg::open(&positional[0]) {
+        Ok(k) => k,
+        Err(e) => return fail(&e, 1),
+    };
+    let mut facts = Vec::new();
+    for predicate in cstlr_tlr::TLR_KG_INPUT_PREDICATES {
+        match kg.query(None, Some(predicate)) {
+            Ok(mut rows) => facts.append(&mut rows),
+            Err(e) => return fail(&e, 1),
+        }
+    }
+    let inputs = match kg_facts_to_inputs(&facts) {
+        Ok(v) => v,
+        Err(e) => {
+            eprintln!("TLR_KG_INVALID: {}", e);
+            return ExitCode::from(2);
+        }
+    };
+    if inputs.is_empty() {
+        eprintln!("TLR_KG_INVALID: tidak ada fakta tlr_sample/tlr_text di KG");
+        return ExitCode::from(2);
+    }
+    let mut outputs = Vec::new();
+    for input in &inputs {
+        match analyze(input, &params) {
+            Ok(r) => outputs.push(r),
+            Err(e) => return fail(&format!("{}: {}", input.keyword, e), 1),
+        }
+    }
+    for r in &outputs {
+        println!("{}", r.canonical_json());
+    }
+    ExitCode::SUCCESS
+}
+
 fn cmd_tlr(args: &[String]) -> ExitCode {
     if args.is_empty() {
-        return fail("tlr butuh subperintah: analyze|to-kg", 2);
+        return fail("tlr butuh subperintah: analyze|to-kg|kg-load|analyze-kg", 2);
     }
     let sub = args[0].as_str();
+    if sub == "kg-load" || sub == "analyze-kg" {
+        return cmd_tlr_kg(sub, &args[1..]);
+    }
     let to_kg = match sub {
         "analyze" => false,
         "to-kg" => true,

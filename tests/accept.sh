@@ -26,7 +26,7 @@ check_eq() {
 
 check_contains() {
   local name="$1" needle="$2" haystack="$3"
-  if printf '%s' "$haystack" | grep -qF -- "$needle"; then ok "$name"; else bad "$name (tidak memuat: $needle)"; fi
+  if grep -qF -- "$needle" <<<"$haystack"; then ok "$name"; else bad "$name (tidak memuat: $needle)"; fi
 }
 
 check_exit() {
@@ -156,7 +156,7 @@ check_contains "datalog unreachable(d, a)" "unreachable(d, a)." "$(cat "$TMP/dl1
 if grep -qF "unreachable(a, d)." "$TMP/dl1.txt"; then bad "datalog reachable tidak boleh unreachable"; else ok "datalog reachable tidak unreachable"; fi
 OUT="$("$BIN" datalog fixtures/datalog_sample.dl --derived)"
 check_contains "datalog --derived memuat turunan" "unreachable(d, d)." "$OUT"
-if printf '%s' "$OUT" | grep -qF "edge(a, b)."; then bad "datalog --derived tanpa fakta EDB"; else ok "datalog --derived tanpa fakta EDB"; fi
+if grep -qF "edge(a, b)." <<<"$OUT"; then bad "datalog --derived tanpa fakta EDB"; else ok "datalog --derived tanpa fakta EDB"; fi
 set +e
 OUT="$("$BIN" datalog fixtures/datalog_unstratified.dl 2>&1)"
 RC=$?
@@ -382,7 +382,7 @@ cmp "$TMP/av.wav" "$TMP/av2.wav"
 ok "av determinisme lintas-run"
 OUT="$("$BIN" av synth fixtures/grammar_campaign.cfg --start HEADLINE --seed 1)"
 check_contains "av seed1 ringkas" "AV_SYNTH tokens=2 samples=3200 rate=8000 token_ms=200 duration_ms=400" "$OUT"
-if printf '%s' "$OUT" | grep -qF "AV_WRITTEN"; then bad "av tanpa --out tidak menulis"; else ok "av tanpa --out tidak menulis"; fi
+if grep -qF "AV_WRITTEN" <<<"$OUT"; then bad "av tanpa --out tidak menulis"; else ok "av tanpa --out tidak menulis"; fi
 OUT="$("$BIN" av synth fixtures/grammar_campaign.cfg --start HEADLINE --seed 1 --sample-rate 16000 --token-ms 100)"
 check_contains "av rate 16000" "AV_SYNTH tokens=2 samples=3200 rate=16000 token_ms=100 duration_ms=200" "$OUT"
 set +e
@@ -412,6 +412,53 @@ RC=$?
 set -e
 check_exit "av tanpa subperintah exit 2" "2" "$RC"
 check_contains "av pesan subperintah" "av butuh subperintah" "$OUT"
+
+# 13. Integrasi KG -> TLR (tlr kg-load + analyze-kg)
+"$BIN" kg init "$TMP/tlrkg.db" >/dev/null
+OUT="$("$BIN" tlr kg-load fixtures/tlr_sample.tsv "$TMP/tlrkg.db" --source cstlr-fixture --time 2027-01-01T00:00:00Z)"
+check_contains "tlr kg-load" "TLR_KG_LOAD facts=45 added=45 existed=0" "$OUT"
+OUT="$("$BIN" tlr kg-load fixtures/tlr_sample.tsv "$TMP/tlrkg.db" --source cstlr-fixture --time 2027-01-01T00:00:00Z)"
+check_contains "tlr kg-load idempoten" "TLR_KG_LOAD facts=45 added=0 existed=45" "$OUT"
+check_eq "tlr kg-load count" "KG_COUNT n=45" "$("$BIN" kg count "$TMP/tlrkg.db")"
+OUT="$("$BIN" kg query "$TMP/tlrkg.db" --predicate tlr_text)"
+check_contains "tlr kg-load 3 teks" "KG_QUERY rows=3" "$OUT"
+OUT="$("$BIN" kg query "$TMP/tlrkg.db" --predicate tlr_sample --subject beras)"
+check_contains "tlr kg-load sample beras" "beras | tlr_sample | 5;a;9;10 | cstlr-fixture | 2027-01-01T00:00:00Z |" "$OUT"
+"$BIN" tlr analyze fixtures/tlr_sample.tsv > "$TMP/tlr_tsv.jsonl"
+"$BIN" tlr analyze-kg "$TMP/tlrkg.db" > "$TMP/tlr_kg.jsonl"
+cmp "$TMP/tlr_tsv.jsonl" "$TMP/tlr_kg.jsonl"
+ok "tlr analyze-kg identik dengan analyze TSV"
+OUT="$(cat "$TMP/tlr_kg.jsonl")"
+check_contains "tlr analyze-kg beras diterima" '"keyword":"beras"' "$OUT"
+check_contains "tlr analyze-kg beras accepted" '"accepted":true' "$OUT"
+"$BIN" tlr analyze fixtures/tlr_sample.tsv --k 1 --z-min 0.1 > "$TMP/tlr_tsv_k1.jsonl"
+"$BIN" tlr analyze-kg "$TMP/tlrkg.db" --k 1 --z-min 0.1 > "$TMP/tlr_kg_k1.jsonl"
+cmp "$TMP/tlr_tsv_k1.jsonl" "$TMP/tlr_kg_k1.jsonl"
+ok "tlr analyze-kg menghormati opsi ambang"
+"$BIN" kg add "$TMP/tlrkg_bad.db" x tlr_sample '0;a;1' --source s --time t >/dev/null
+set +e
+OUT="$("$BIN" tlr analyze-kg "$TMP/tlrkg_bad.db" 2>&1)"
+RC=$?
+set -e
+check_exit "tlr analyze-kg fakta rusak exit 2" "2" "$RC"
+check_contains "tlr analyze-kg fakta rusak pesan" "TLR_KG_INVALID:" "$OUT"
+set +e
+OUT="$("$BIN" tlr analyze-kg "$TMP/tlrkg_kosong.db" 2>&1)"
+RC=$?
+set -e
+check_exit "tlr analyze-kg kosong exit 2" "2" "$RC"
+check_contains "tlr analyze-kg kosong pesan" "tidak ada fakta tlr_sample" "$OUT"
+set +e
+OUT="$("$BIN" tlr kg-load fixtures/tlr_sample.tsv "$TMP/tlrkg2.db" --time t 2>&1)"
+RC=$?
+set -e
+check_exit "tlr kg-load tanpa source exit 2" "2" "$RC"
+check_contains "tlr kg-load tanpa source pesan" "wajib --source" "$OUT"
+set +e
+OUT="$("$BIN" tlr kg-load "$TMP/tidak-ada.tsv" "$TMP/tlrkg2.db" --source s --time t 2>&1)"
+RC=$?
+set -e
+check_exit "tlr kg-load berkas hilang exit 1" "1" "$RC"
 
 echo "RINGKASAN: $PASS lulus, $FAIL gagal"
 if [ "$FAIL" -ne 0 ]; then
