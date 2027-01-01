@@ -123,6 +123,7 @@ jobs:
           import subprocess
           import tarfile
           import tempfile
+          import urllib.request
           import zipfile
 
           tag = os.environ["TAG"]
@@ -178,6 +179,17 @@ jobs:
           assert "TLR_KG_LOAD facts=45 added=45 existed=0" in kgload, kgload
           akg = run(["tlr", "analyze-kg", "smoke_tlr.sqlite"])
           assert len(akg.strip().splitlines()) == 3, akg
+          srv = subprocess.Popen([exe, "serve", "smoke_tlr.sqlite", "--bind", "127.0.0.1:0", "--max-requests", "2"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, cwd=root_dir)
+          try:
+              line = srv.stdout.readline().strip()
+              assert line.startswith("SERVE_LISTEN addr="), line
+              addr = line.split("addr=")[1].split(" ")[0]
+              health = urllib.request.urlopen(f"http://{addr}/health", timeout=5).read().decode()
+              assert '"status":"ok"' in health and '"service":"cstlr"' in health, health
+              an = urllib.request.urlopen(f"http://{addr}/tlr/analyze", timeout=5).read().decode()
+              assert '"count":3' in an, an
+          finally:
+              srv.wait(timeout=10)
           print(f"SMOKE_OK {platform} {version.splitlines()[0]}")
           PY
 

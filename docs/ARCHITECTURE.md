@@ -112,7 +112,7 @@ Penolakan mencantumkan alasan deterministik (`terlalu pendek`, `ttr rendah`, `en
 
 | Perintah | Keluaran sukses |
 |---|---|
-| `version` | `cstlr 0.3.0` |
+| `version` | `cstlr 0.4.0` |
 | `hash <teks>` | hex SHA-256 |
 | `hash-file <berkas>` | hex SHA-256 |
 | `trace-demo [--out <f>]` | JSONL atau `TRACE_WRITTEN steps=N head=<hash> path=<f>` |
@@ -148,7 +148,7 @@ Kode keluar: 0 sukses, 1 galat runtime/verifikasi, 2 galat pemakaian. Galat runt
 - Sprint 0 (selesai, v0.1.0): fondasi core, TLR, CLI, tes deterministik, LTC gate + CI.
 - Sprint 1 (selesai, v0.2.0): Datalog semi-naive + negasi terstratifikasi, aturan TLR → KG, jembatan JSONL red-bean-1/red-bean-3, 43 unit test + 92 cek acceptance, rilis biner Linux/Windows.
 - Sprint 2 (selesai, v0.3.0): CSP solver deterministik (`cstlr-cs`) + CPM CFG engine deterministik ber-seed (`cstlr-cpm`) + integrasi KG→CFG provenance (`cfg derive-kg`) + sintesis AV prosedural (`av synth`) + integrasi KG→TLR (`tlr kg-load`/`analyze-kg`), 63 unit test + 175 cek acceptance, rilis biner Linux/Windows.
-- Sprint 3 (berjalan, v0.4.0): HTTP lokal `cstlr serve` (selesai) + benchmark deterministik `scripts/benchmark_cstlr.sh` + `fixtures/csp_bench.csp` (selesai); perluasan menyusul.
+- Sprint 3 (selesai, v0.4.0): HTTP lokal `cstlr serve` (`/health`, `/kg/count`, `/kg/query`, `/tlr/analyze`) + benchmark deterministik `scripts/benchmark_cstlr.sh` (10 tugas / 12 assertion) + `fixtures/csp_bench.csp`, 66 unit test + 194 cek acceptance, rilis biner Linux/Windows.
 
 ## 8. Datalog (`cstlr-datalog`)
 
@@ -238,7 +238,7 @@ Server HTTP/1.1 minimal std-only (`std::net::TcpListener`) untuk mengakses KG da
 
 - **Pemakaian**: `cstlr serve <db.sqlite> [--bind <addr:port>] [--max-requests <n>]`; default bind `127.0.0.1:8080`. Setelah bind, mencetak `SERVE_LISTEN addr=<ip:port> db=<path>` (port 0 → port ephemeral yang diberikan OS), lalu per koneksi `SERVE_REQ <status> <request line>` (atau `SERVE_REQ_ERR ...`), dan `SERVE_DONE requests=N` saat berhenti (`--max-requests` untuk pengujian/terminasi deterministik).
 - **Endpoint (GET saja)**:
-  - `/health` → `{"status":"ok","service":"cstlr","version":"0.3.0"}`.
+  - `/health` → `{"status":"ok","service":"cstlr","version":"0.4.0"}`.
   - `/kg/count` → `{"facts":N}`.
   - `/kg/query[?subject=<s>&predicate=<p>]` → `{"count":N,"facts":[{subject,predicate,object,source,time,evidence_hash},...]}` terurut sesuai `kg query`; parameter asing → 400 `{"error":"parameter tidak dikenal: ..."}`.
   - `/tlr/analyze` → membaca fakta `tlr_sample`/`tlr_text` dari KG (lihat §14), menjalankan pipeline `analyze` dengan `AnalyzeParams::default()`, dan mengembalikan `{"count":N,"results":[<TrendResult kanonik>,...]}` (subjek urut alfabetis, sama dengan `tlr analyze-kg`); parameter asing → 400; KG kosong → `{"count":0,"results":[]}`.

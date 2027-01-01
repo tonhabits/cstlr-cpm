@@ -226,25 +226,25 @@ mod tests {
         let _ = std::fs::remove_file(&db);
         let kg = Kg::open(&db_s).expect("open");
         let req = parse_request_line("GET /nope HTTP/1.1").expect("parse");
-        assert_eq!(route(&kg, "0.3.0", &req).0, 404);
+        assert_eq!(route(&kg, "0.4.0", &req).0, 404);
         let req = parse_request_line("POST /health HTTP/1.1").expect("parse");
-        assert_eq!(route(&kg, "0.3.0", &req).0, 405);
+        assert_eq!(route(&kg, "0.4.0", &req).0, 405);
         let req = parse_request_line("GET /health HTTP/1.1").expect("parse");
-        let (st, body) = route(&kg, "0.3.0", &req);
+        let (st, body) = route(&kg, "0.4.0", &req);
         assert_eq!(st, 200);
-        assert_eq!(body, "{\"status\":\"ok\",\"service\":\"cstlr\",\"version\":\"0.3.0\"}");
+        assert_eq!(body, "{\"status\":\"ok\",\"service\":\"cstlr\",\"version\":\"0.4.0\"}");
         let req = parse_request_line("GET /kg/count HTTP/1.1").expect("parse");
-        let (st, body) = route(&kg, "0.3.0", &req);
+        let (st, body) = route(&kg, "0.4.0", &req);
         assert_eq!(st, 200);
         assert_eq!(body, "{\"facts\":0}");
         let req = parse_request_line("GET /kg/query?bad=1 HTTP/1.1").expect("parse");
-        assert_eq!(route(&kg, "0.3.0", &req).0, 400);
+        assert_eq!(route(&kg, "0.4.0", &req).0, 400);
         let req = parse_request_line("GET /tlr/analyze HTTP/1.1").expect("parse");
-        let (st, body) = route(&kg, "0.3.0", &req);
+        let (st, body) = route(&kg, "0.4.0", &req);
         assert_eq!(st, 200);
         assert_eq!(body, "{\"count\":0,\"results\":[]}");
         let req = parse_request_line("GET /tlr/analyze?x=1 HTTP/1.1").expect("parse");
-        assert_eq!(route(&kg, "0.3.0", &req).0, 400);
+        assert_eq!(route(&kg, "0.4.0", &req).0, 400);
         let _ = std::fs::remove_dir_all(&dir);
     }
 }
