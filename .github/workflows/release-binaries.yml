@@ -80,8 +80,14 @@ jobs:
           fi
           cp README.md LICENSE "$STAGE/"
           cp fixtures/* "$STAGE/fixtures/"
-          mkdir -p "$STAGE/docs/assets"
+          mkdir -p "$STAGE/docs/assets" "$STAGE/share/applications" "$STAGE/share/icons"
           cp docs/assets/* "$STAGE/docs/assets/"
+          cp docs/QUALITY.md docs/INSIGHTS.md docs/VERSION_MANAGER.md "$STAGE/docs/"
+          cp scripts/cstlr-manager.sh "$STAGE/cstlr-manager"
+          chmod +x "$STAGE/cstlr-manager"
+          cp packaging/cstlr.desktop "$STAGE/share/applications/cstlr.desktop"
+          cp docs/assets/logo.png "$STAGE/share/icons/cstlr.png"
+          cp docs/assets/logo.ico "$STAGE/share/icons/cstlr.ico"
           export STAGE
           "$PYTHON" - <<'PY'
           import hashlib

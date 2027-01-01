@@ -653,6 +653,57 @@ check_exit "benchmark realdata1 exit 0" "0" "$RC1"
 check_contains "benchmark realdata1 ringkasan" "REALDATA_RINGKASAN: 12 lulus, 0 gagal" "$OUT1"
 check_contains "benchmark realdata1 kg verify roundtrip" "BENCH_REALDATA kg_verify_roundtrip OK" "$OUT1"
 
+# --- Q13: cstlr-manager (version manager/launcher) + ikon + .desktop ---
+SRC="$TMP/vm_src"; mkdir -p "$SRC"
+for ver in 0.7.0 0.7.1; do
+  stage="$TMP/vm_stage-$ver/cstlr-v$ver-linux-x86_64"
+  mkdir -p "$stage/fixtures"
+  cp "$BIN" "$stage/cstlr"
+  cp fixtures/facts_sample.txt "$stage/fixtures/"
+  tar -czf "$SRC/cstlr-v$ver-linux-x86_64.tar.gz" -C "$TMP/vm_stage-$ver" "cstlr-v$ver-linux-x86_64"
+  (cd "$SRC" && sha256sum "cstlr-v$ver-linux-x86_64.tar.gz" > "cstlr-v$ver-linux-x86_64.tar.gz.sha256")
+  rm -rf "$TMP/vm_stage-$ver"
+done
+export CSTLR_VM_HOME="$TMP/vm_home" CSTLR_VM_SOURCE="$SRC"
+MGR="scripts/cstlr-manager.sh"
+OUT="$(bash "$MGR" install 0.7.0 2>&1)"
+check_contains "manager install 0.7.0" "terpasang v0.7.0" "$OUT"
+check_eq "manager current 0.7.0" "0.7.0" "$(bash "$MGR" current)"
+mkdir -p "$CSTLR_VM_HOME/data/kg"
+printf 'data-penting\n' > "$CSTLR_VM_HOME/data/kg/fakta.sqlite"
+OUT="$(bash "$MGR" install 0.7.1 2>&1)"
+check_eq "manager install kedua tidak ubah aktif" "0.7.0" "$(bash "$MGR" current)"
+OUT="$(bash "$MGR" use 0.7.1 2>&1)"
+check_eq "manager use 0.7.1" "0.7.1" "$(bash "$MGR" current)"
+check_eq "manager data utuh setelah switch" "data-penting" "$(cat "$CSTLR_VM_HOME/data/kg/fakta.sqlite")"
+OUT="$(bash "$MGR" list)"
+check_contains "manager list tandai aktif" "* 0.7.1" "$OUT"
+OUT="$(bash "$MGR" reinstall 0.7.1 2>&1)"
+check_contains "manager reinstall 0.7.1" "reinstall v0.7.1 selesai" "$OUT"
+check_eq "manager data utuh setelah reinstall" "data-penting" "$(cat "$CSTLR_VM_HOME/data/kg/fakta.sqlite")"
+set +e
+OUT="$(bash "$MGR" remove 0.7.1 2>&1)"; RC=$?
+set -e
+check_exit "manager remove aktif ditolak" "1" "$RC"
+OUT="$(bash "$MGR" remove 0.7.0 2>&1)"
+check_eq "manager remove non-aktif ok" "data-penting" "$(cat "$CSTLR_VM_HOME/data/kg/fakta.sqlite")"
+printf 'rusak' >> "$SRC/cstlr-v0.7.1-linux-x86_64.tar.gz"
+set +e
+OUT="$(bash "$MGR" reinstall 0.7.1 2>&1)"; RC=$?
+set -e
+check_contains "manager checksum rusak ditolak" "checksum SHA256 tidak cocok" "$OUT"
+OUT="$(bash "$MGR" run -- version)"
+check_contains "manager run version" "cstlr 0.7.0" "$OUT"
+OUT="$(bash "$MGR" doctor)"
+check_contains "manager doctor OK" "doctor=OK" "$OUT"
+check_contains "manager doctor versi aktif" "versi_aktif=0.7.1" "$OUT"
+[ -f docs/assets/logo.png ] && [ -f docs/assets/logo.ico ] && [ -f docs/assets/logo-160.png ] && ok "logo PNG/ICO ada" || bad "logo PNG/ICO tidak ada"
+check_contains "desktop Exec manager" "Exec=cstlr-manager" "$(cat packaging/cstlr.desktop)"
+check_contains "desktop Icon cstlr" "Icon=cstlr" "$(cat packaging/cstlr.desktop)"
+check_contains "workflow salin manager" "cstlr-manager.sh" "$(cat .github/workflows/release-binaries.yml)"
+check_contains "workflow salin desktop" "packaging/cstlr.desktop" "$(cat .github/workflows/release-binaries.yml)"
+check_contains "workflow salin ikon" "share/icons/cstlr.png" "$(cat .github/workflows/release-binaries.yml)"
+
 echo "RINGKASAN: $PASS lulus, $FAIL gagal"
 if [ "$FAIL" -ne 0 ]; then
   exit 1

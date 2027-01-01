@@ -3,6 +3,15 @@
 Semua perubahan penting proyek ini dicatat di berkas ini.
 Format mengikuti Keep a Changelog; versi mengikuti Semantic Versioning.
 
+## [Unreleased] — Q13: `cstlr-manager` + ikon/logo + `.desktop` di aset rilis
+
+### Added
+
+- `scripts/cstlr-manager.sh` (ikut arsip rilis sebagai `cstlr-manager`): `install <ver>`, `use`/`switch <ver>`, `reinstall <ver>`, `remove <ver>`, `list`, `current`, `run -- <args>`, `path`, `remote`, `doctor`; unduh `cstlr-v<ver>-linux-x86_64.tar.gz` + `.sha256` dari GitHub Release (atau `CSTLR_VM_SOURCE` lokal), verifikasi SHA256, ekstrak staging + `mv`, smoke `cstlr --version`; data pengguna di `$CSTLR_VM_HOME/data` tidak pernah disentuh switch/reinstall/remove; checksum rusak ditolak; remove versi aktif ditolak. Dokumentasi `docs/VERSION_MANAGER.md` + README bagian **Version manager & launcher**.
+- Ikon projek `docs/assets/logo.png` (512×512) + `logo.ico` (16..256) + `logo-160.png` via `scripts/make_logo.py` (motif rantai bukti 3 blok + node verifikasi hijau + aksen amber), logo di kepala README.
+- `packaging/cstlr.desktop` (Name=CSTLR-CPM, Icon=cstlr, Exec=cstlr-manager run -- version; `desktop-file-validate` bersih); workflow `release-binaries.yml` menyalin `cstlr-manager`, `packaging/cstlr.desktop`, `share/icons/cstlr.{png,ico}`, `docs/QUALITY.md`, `docs/INSIGHTS.md`, `docs/VERSION_MANAGER.md` ke arsip rilis.
+- `tests/accept.sh`: 20 cek baru untuk cstlr-manager (total 260 cek) (install/switch/reinstall/remove, data aman, checksum rusak ditolak, doctor, run version), logo, `.desktop`, workflow.
+
 ## [0.7.0] - 2027-01-01 — Sprint 6: realdata #2 World Bank `IT.NET.USER.ZS` + `kg verify` round-trip JSONL + `docs/QUALITY.md` + `docs/INSIGHTS.md` + aset visual
 
 ### Added

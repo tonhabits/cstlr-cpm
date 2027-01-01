@@ -1,8 +1,29 @@
 # CSTLR-CPM
 
+<p align="center"><img src="docs/assets/logo.png" alt="Logo CSTLR-CPM" width="140"></p>
+
 Mesin deterministik nol-LLM untuk klaster red-bean: **proof trace** berantai hash SHA-256, **knowledge graph** SQLite, dan **validasi tren** (Kleinberg burst, z-score lintas sumber, Shannon entropy + TTR anti-slop).
 
 Repo ini membangun arsitektur CSTLR-CPM secara bertahap (Sprint 0 fondasi v0.1.0 + Sprint 1 Datalog/TLR→KG/JSONL v0.2.0 + Sprint 2 CSP solver + CPM CFG engine + provenance KG + sintesis AV + KG→TLR) dan bersifat aditif: tidak mengubah arsitektur `red-bean-1` maupun `red-bean-3`.
+
+## Version manager & launcher (`cstlr-manager`)
+
+`scripts/cstlr-manager.sh` (ikut di arsip rilis sebagai `cstlr-manager`) memasang, memilih,
+berpindah, dan memasang ulang versi `cstlr` dari GitHub Release dengan verifikasi SHA256 +
+smoke `cstlr version`; data pengguna di `~/.local/share/cstlr/data` tidak pernah disentuh.
+
+```bash
+./cstlr-manager install 0.7.0     # unduh + verifikasi sha256 + ekstrak + smoke
+./cstlr-manager list              # versi terpasang (* = aktif)
+./cstlr-manager use 0.7.0         # pindah versi aktif (switch)
+./cstlr-manager reinstall 0.7.0   # pasang ulang; data aman
+./cstlr-manager run -- version    # jalankan cstlr versi aktif
+./cstlr-manager doctor            # versi aktif, jumlah data + checksum data
+```
+
+Launcher desktop: `packaging/cstlr.desktop` + ikon `docs/assets/logo.png` / `logo.ico`
+(disalin ke `share/applications` dan `share/icons` di arsip rilis). Detail:
+[docs/VERSION_MANAGER.md](docs/VERSION_MANAGER.md).
 
 ## Demo visual
 
@@ -45,6 +66,8 @@ scripts/benchmark_cstlr.sh benchmark deterministik 12 tugas (lihat docs/BENCHMAR
 scripts/benchmark_realdata.sh benchmark data nyata World Bank IT.NET.BBND.P2 (lihat docs/BENCHMARK_REALDATA_V1.md)
 scripts/benchmark_realdata_internet.sh benchmark data nyata #2 World Bank IT.NET.USER.ZS (lihat docs/BENCHMARK_REALDATA2_V1.md)
 scripts/ltc_gate.py pre-commit gate LTC (profile red-bean)
+scripts/cstlr-manager.sh version manager & launcher (install/use/reinstall, data aman)
+scripts/make_logo.py  ikon projek docs/assets/logo.{png,ico} (PIL)
 ltc/                vendored LTC (Zona A/B, standalone acceptance test)
 docs/               arsitektur, LTC
 ```

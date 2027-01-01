@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=CSTLR-CPM
+GenericName=Deterministic Zero-LLM Engine
+Comment=Proof trace SHA-256, knowledge graph SQLite, CSP/CFG deterministik
+Exec=cstlr-manager run -- version
+Icon=cstlr
+Terminal=true
+Categories=Science;
+Keywords=deterministic;proof;knowledge-graph;csp;cfg;cstlr;
+StartupNotify=false

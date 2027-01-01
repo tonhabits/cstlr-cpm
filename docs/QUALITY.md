@@ -20,7 +20,7 @@ screenshot/GIF). Status: `[x]` selesai + bukti, `[ ]` belum.
 | Q10 | Real-world test berdata nyata + benchmark yang bisa dijalankan ulang | [x] | `scripts/benchmark_realdata.sh` (World Bank `IT.NET.BBND.P2`, 50 fakta, `REALDATA_OK facts=50`, 12/12) + `scripts/benchmark_realdata_internet.sh` (World Bank `IT.NET.USER.ZS`, 50 fakta, `REALDATA2_OK facts=50`, 12/12); `docs/BENCHMARK_REALDATA_V1.md`, `BENCHMARK_REALDATA2_V1.md` |
 | Q11 | Dapat dipahami sekali lihat: screenshot CLI/HTTP, animasi prosedural, klip audiovisual | [x] | `docs/assets/{screenshot-cli.png,screenshot-kg-serve.png,demo.gif,demo.webm}` + `scripts/make_visual_assets.sh`; README **Demo visual** |
 | Q12 | Riset domain nyata tercatat dan memandu fitur | [x] | `docs/INSIGHTS.md` (sumber nyata: World Bank API, SQLite PRAGMA, W3C PROV-O) |
-| Q13 | Version manager/launcher + ikon aplikasi (.png/.ico) di README & aset rilis | [ ] | arahan owner 1 Jan 2027 15:38 UTC — rencana: `cstlr-manager` + `docs/assets/logo.{png,ico}` |
+| Q13 | Version manager/launcher + ikon aplikasi (.png/.ico) di README & aset rilis | [x] | `scripts/cstlr-manager.sh` (install/use/switch/reinstall/remove/run/doctor, SHA256 + data aman) + `docs/VERSION_MANAGER.md`; `docs/assets/logo.{png,ico}` via `scripts/make_logo.py`; `packaging/cstlr.desktop`; workflow menyalin `cstlr-manager`, desktop, `share/icons/cstlr.{png,ico}`; acceptance test |
 
 ## Standar pembanding (riset domain)
 
@@ -35,6 +35,6 @@ screenshot/GIF). Status: `[x]` selesai + bukti, `[ ]` belum.
 
 ## Siklus berikut (kandidat item material)
 
-1. Q13 — `cstlr-manager` (install/use/reinstall versi, data aman) + `docs/assets/logo.{png,ico}` di README & arsip rilis.
-2. Sprint 6 — indikator World Bank kedua (mis. `IT.NET.USER.ZS` pengguna internet % populasi) sebagai benchmark realdata kedua.
+1. Rilis v0.8.0 yang menyertakan `cstlr-manager`, ikon, `.desktop`, dan `docs/QUALITY.md`/`docs/INSIGHTS.md` di arsip rilis.
+2. Indikator World Bank ketiga (mis. `AG.LND.AGRI.ZS` lahan pertanian 2 desimal — sudah dipakai red-bean-1) sebagai benchmark realdata #3.
 3. Siklus INSIGHTS berikutnya — riset pemakaian nyata (dokumentasi HTTP/CLI, praktik determinisme).
