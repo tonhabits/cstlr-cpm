@@ -25,7 +25,10 @@ Sprint 3 menambahkan antarmuka HTTP lokal deterministik (`cstlr serve`) dan benc
 - `bash tests/accept.sh target/release/cstlr` diulang 3x: 3/3 `RINGKASAN: 194 lulus, 0 gagal`.
 - `python3 scripts/ltc_gate.py`: OK (profil red-bean, freepi dilarang).
 - CI GitHub Actions: `verify` success, `ltc-acceptance` success.
-- Smoke rilis dari arsip terunduh: dicatat pada pembaruan rilis setelah aset `cstlr-v0.4.0-*` terunggah dan diuji (sha256sum -c, sidecar, `version` → `cstlr 0.4.0`, perintah Sprint 2/3 + `serve` dari biner arsip).
+- GitHub Release `v0.4.0` (tag di main `495b9c0`): `release-binaries` run 53124861525 **success** → 4 aset: `cstlr-v0.4.0-linux-x86_64.tar.gz` (471.610 B) + `.sha256`, `cstlr-v0.4.0-windows-x86_64.zip` (1.003.642 B) + `.sha256`.
+- Unduh ke direktori bersih + `sha256sum -c` kedua sidecar: **OK**. Ekstrak: Linux `cstlr` 995.200 B; Windows `cstlr.exe` 839.168 B PE32+ x86-64 + `sqlite3.dll` 1.149.440 B + `fixtures/` (10 berkas) + README + LICENSE.
+- Smoke dari biner arsip Linux (di direktori arsip): `version` → `cstlr 0.4.0`; `datalog fixtures/datalog_sample.dl` → `DATALOG_OK facts=26 derived=19 strata=2`; `cs solve fixtures/csp_bench.csp` → `CS_OPTIMAL objective=30 nodes=314 backtracks=313`; `cfg derive --start CAPTION --seed 7` → `CFG_DERIVED … text_sha256=bd73b03c8d7af7d09e299f833e6537921ecf7a140e9d7fac94424c37da57fdce`; `av synth --out smoke.wav` → `AV_SYNTH tokens=4 samples=6400 rate=8000 token_ms=200 duration_ms=800 wav_sha256=63bf740849e72637ea01455ed3f1ed03091e730e18f2f5ba7c5c863f77b7b24c` (`AV_WRITTEN bytes=12844`); `tlr kg-load` → `TLR_KG_LOAD facts=45 added=45 existed=0`; `tlr analyze-kg` → sha256 `39b37d79d301a40999e90fd652f25c28dabf71d70c6cb6ba7c840999d4fd0913`; `scripts/benchmark_cstlr.sh <biner arsip>` → `BENCH_RINGKASAN: 12 lulus, 0 gagal` + `BENCH_OK tasks=10`.
+- Smoke `serve` dari biner arsip (`serve smoke_tlr.sqlite --bind 127.0.0.1:0 --max-requests 3`): `SERVE_LISTEN addr=127.0.0.1:44311 db=smoke_tlr.sqlite`; `GET /health` → `{"status":"ok","service":"cstlr","version":"0.4.0"}`; `GET /tlr/analyze` → `"count":3` (memuat `beras`); `GET /kg/count` → `{"facts":45}`; `SERVE_DONE requests=3`, exit 0.
 
 ## Catatan
 
