@@ -59,9 +59,25 @@ tidak ada.
    8 cek acceptance baru (total 276). Bukti: `docs/BENCHMARK_REALDATA4_V1.md`, ARCHITECTURE §22,
    QUALITY Q10.
 
+## Sumber yang diamati (siklus 4, 2027-01-02)
+
+| Sumber | Apa yang diamati (FAKTA) | Implikasi untuk CSTLR-CPM |
+| --- | --- | --- |
+| RFC 8785 — JSON Canonicalization Scheme (JCS), Juni 2020 (https://www.rfc-editor.org/rfc/rfc8785) | Abstrak: "Cryptographic operations like hashing and signing need the data to be expressed in an invariant format so that the operations are reliably repeatable. One way to address this is to create a canonical representation of the data." Spesifikasi "defines how to create a canonical representation of JSON data by building on the strict serialization methods for JSON primitives defined by ECMAScript, constraining JSON data to the Internet JSON (I-JSON) subset, and by using deterministic property sorting." | Sidik KG `cstlr kg digest` memakai prinsip yang sama: baris kanonik fakta diurutkan deterministik sebelum di-hash, sehingga hash dapat diulang lintas-run dan lintas-sumber tanpa bergantung urutan penyisipan. |
+| RFC 9162 — Certificate Transparency Version 2.0, Desember 2021 (https://www.rfc-editor.org/rfc/rfc9162) | Abstrak: protokol "publicly logging the existence of Transport Layer Security (TLS) server certificates as they are issued or observed, in a manner that allows anyone to audit certificate authority (CA) activity and notice the issuance of suspect certificates as well as to audit the certificate logs themselves." | Menegaskan nilai audit publik atas log/komitmen kriptografis: `kg digest` + `kg verify` memberi dua lapis bukti (sidik keseluruhan KG dan hash per fakta) yang bisa dibandingkan pihak lain tanpa mempercayai penyimpanan. |
+| W3C PROV-O (https://www.w3.org/TR/prov-o/) | PROV-O "expresses the PROV Data Model using the OWL2 Web Ontology Language"; ontology dapat dispesialisasi untuk provenance aplikasi/domain. | Sidik KG mencakup `source`, `time`, dan `evidence_hash` per fakta, sehingga perubahan provenance mengubah sidik — sejalan dengan pelacakan asal-usul. |
+
+## Keputusan fitur berdasarkan riset (siklus 4)
+
+6. **Sprint 8 (terwujud, main)**: fitur `cstlr kg digest <db.sqlite> [--expect <sha256>]` — sidik
+   SHA-256 deterministik atas baris kanonik fakta terurut (urutan-independen), `KG_DIGEST
+   sha256=… facts=N`, `--expect` → `KG_DIGEST_COCOK`/`KG_DIGEST_BEDA`; unit test Rust + 9 cek
+   acceptance baru (total 285) + `scripts/benchmark_digest.sh` 11 assertion (`DIGEST_BENCH_OK
+   checks=11`) di `scripts/verify.sh`. Bukti: ARCHITECTURE §23, QUALITY Q14.
+
 ## Siklus berikutnya
 
 - Tambah sumber nyata baru (mis. dokumentasi HTTP/1.1 RFC 9110 untuk kepatuhan endpoint, atau
   indikator World Bank kelima) sebelum memutuskan fitur berikutnya; catat di tabel atas.
-- Kandidat material berikutnya: rilis v0.9.0 yang mengumpulkan realdata #3 + realdata #4 + item
-  pengalaman inti berikutnya (hindari churn rilis; kumpulkan beberapa increment per rilis).
+- Kandidat material berikutnya: rilis v0.9.0 yang mengumpulkan realdata #3 + realdata #4 +
+  `kg digest` (3 item material; hindari churn rilis).

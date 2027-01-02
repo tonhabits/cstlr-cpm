@@ -29,6 +29,7 @@ Pemakaian:\n\
   cstlr kg query <db.sqlite> [--subject <s>] [--predicate <p>]\n\
   cstlr kg count <db.sqlite>\n\
   cstlr kg verify <db.sqlite>\n\
+  cstlr kg digest <db.sqlite> [--expect <sha256>]\n\
   cstlr tlr analyze <berkas.tsv> [--z-min <f>] [--k <n>] [--lambda0 <f>] [--lambda1 <f>] [--gamma <f>] [--sigma <f>] [--min-tokens <n>] [--min-ttr <f>] [--min-entropy <f>]\n\
   cstlr datalog <program.dl> [--derived]\n\
   cstlr tlr to-kg <berkas.tsv> <db.sqlite> --source <s> --time <t> [opsi ambang]\n\
@@ -320,6 +321,7 @@ fn cmd_kg(args: &[String]) -> ExitCode {
             }
         }
         "verify" => cmd_kg_verify(&args[1..]),
+        "digest" => cmd_kg_digest(&args[1..]),
         other => fail(&format!("subperintah kg tidak dikenal: {}", other), 2),
     }
 }
@@ -597,6 +599,57 @@ fn cmd_kg_verify(args: &[String]) -> ExitCode {
         }
         println!("KG_VERIFY_FAIL facts={} tampered={}", facts.len(), bad.len());
         ExitCode::from(1)
+    }
+}
+
+fn cmd_kg_digest(args: &[String]) -> ExitCode {
+    let mut db: Option<String> = None;
+    let mut expect: Option<String> = None;
+    let mut i = 0;
+    while i < args.len() {
+        match args[i].as_str() {
+            "--expect" => match need_arg(args, &mut i, "--expect") {
+                Ok(v) => expect = Some(v),
+                Err(e) => return fail(&e, 2),
+            },
+            other if other.starts_with("--") => {
+                return fail(&format!("opsi tidak dikenal untuk kg digest: {}", other), 2)
+            }
+            other => {
+                if db.is_none() {
+                    db = Some(other.to_string());
+                } else {
+                    return fail("kg digest butuh tepat satu <db.sqlite>", 2);
+                }
+            }
+        }
+        i += 1;
+    }
+    let db = match db {
+        Some(d) => d,
+        None => return fail("kg digest butuh <db.sqlite>", 2),
+    };
+    let kg = match Kg::open(&db) {
+        Ok(k) => k,
+        Err(e) => return fail(&e, 1),
+    };
+    match kg.digest() {
+        Ok((digest, n)) => {
+            println!("KG_DIGEST sha256={} facts={}", digest, n);
+            match expect {
+                Some(exp) => {
+                    if exp == digest {
+                        println!("KG_DIGEST_COCOK");
+                        ExitCode::SUCCESS
+                    } else {
+                        println!("KG_DIGEST_BEDA expected={}", exp);
+                        ExitCode::from(1)
+                    }
+                }
+                None => ExitCode::SUCCESS,
+            }
+        }
+        Err(e) => fail(&e, 1),
     }
 }
 

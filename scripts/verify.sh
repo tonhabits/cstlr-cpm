@@ -30,6 +30,9 @@ bash scripts/benchmark_realdata_agriland.sh target/release/cstlr
 echo "-- benchmark data nyata #4 (World Bank SP.DYN.CBRT.IN)"
 bash scripts/benchmark_realdata_birthrate.sh target/release/cstlr
 
+echo "-- benchmark kg digest (sidik KG deterministik)"
+bash scripts/benchmark_digest.sh target/release/cstlr
+
 echo "-- determinisme lintas-run"
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/cstlr-verify.XXXXXX")"
 trap 'rm -rf "$TMP"' EXIT

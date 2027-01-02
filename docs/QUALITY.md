@@ -21,6 +21,7 @@ screenshot/GIF). Status: `[x]` selesai + bukti, `[ ]` belum.
 | Q11 | Dapat dipahami sekali lihat: screenshot CLI/HTTP, animasi prosedural, klip audiovisual | [x] | `docs/assets/{screenshot-cli.png,screenshot-kg-serve.png,demo.gif,demo.webm}` + `scripts/make_visual_assets.sh`; README **Demo visual** |
 | Q12 | Riset domain nyata tercatat dan memandu fitur | [x] | `docs/INSIGHTS.md` (sumber nyata: World Bank API, SQLite PRAGMA, W3C PROV-O) |
 | Q13 | Version manager/launcher + ikon aplikasi (.png/.ico) di README & aset rilis | [x] | `scripts/cstlr-manager.sh` (install/use/switch/reinstall/remove/run/doctor, SHA256 + data aman) + `docs/VERSION_MANAGER.md`; `docs/assets/logo.{png,ico}` via `scripts/make_logo.py`; `packaging/cstlr.desktop`; workflow menyalin `cstlr-manager`, desktop, `share/icons/cstlr.{png,ico}`; acceptance test |
+| Q14 | Sidik KG deterministik (`kg digest`) untuk verifikasi lintas sumber tanpa bergantung urutan penyisipan | [x] | `cstlr kg digest <db> [--expect <sha256>]` → `KG_DIGEST sha256=… facts=N`, `KG_DIGEST_COCOK`/`KG_DIGEST_BEDA`; unit test urutan-independen + tamper + KG kosong; `scripts/benchmark_digest.sh` 11 assertion (`DIGEST_BENCH_OK checks=11`); `tests/accept.sh` 285 cek; `scripts/verify.sh`; `docs/INSIGHTS.md` siklus 4 |
 
 ## Standar pembanding (riset domain)
 
@@ -38,4 +39,5 @@ screenshot/GIF). Status: `[x]` selesai + bukti, `[ ]` belum.
 1. ~~Rilis v0.8.0 yang menyertakan `cstlr-manager`, ikon, `.desktop`, dan `docs/QUALITY.md`/`docs/INSIGHTS.md` di arsip rilis.~~ (selesai v0.8.0)
 2. ~~Indikator World Bank ketiga (`AG.LND.AGRI.ZS` lahan pertanian 2 desimal) sebagai benchmark realdata #3.~~ (selesai: `scripts/benchmark_realdata_agriland.sh`, `REALDATA3_OK facts=50`, 12/12, T/A cek acceptance baru)
 3. ~~Indikator World Bank keempat (`SP.DYN.CBRT.IN` tingkat kelahiran kasar 1 desimal) sebagai benchmark realdata #4.~~ (selesai: `scripts/benchmark_realdata_birthrate.sh`, `REALDATA4_OK facts=50`, 12/12, 8 cek acceptance baru total 276)
-4. Siklus INSIGHTS berikutnya — riset pemakaian nyata + item material pengalaman inti berikutnya; kumpulkan 2–3 item untuk rilis v0.9.0.
+4. ~~Sidik KG deterministik `cstlr kg digest <db> [--expect <sha256>]` + benchmark 11 assertion.~~ (selesai: Sprint 8, `DIGEST_BENCH_OK checks=11`, acceptance 285 cek)
+5. Siklus INSIGHTS berikutnya — riset pemakaian nyata + item material pengalaman inti berikutnya; kumpulkan 2–3 item untuk rilis v0.9.0 (kini realdata #3 + realdata #4 + `kg digest` = 3 item).

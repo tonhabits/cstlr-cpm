@@ -313,6 +313,18 @@ impl Kg {
         result
     }
 
+    pub fn digest(&self) -> Result<(String, usize), String> {
+        let mut facts = self.query(None, None)?;
+        let mut lines: Vec<String> = facts.drain(..).map(|f| f.canonical_line()).collect();
+        lines.sort();
+        let mut material = String::new();
+        for line in &lines {
+            material.push_str(line);
+            material.push('\n');
+        }
+        Ok((sha256_hex(material.as_bytes()), lines.len()))
+    }
+
     pub fn count(&self) -> Result<i64, String> {
         let stmt = self.prepare("SELECT COUNT(*) FROM facts;")?;
         let result = (|| -> Result<i64, String> {
@@ -408,6 +420,51 @@ mod tests {
         assert_eq!(bad[0].1, fact_evidence_hash("a", "p", "y", "s", "t"));
         good.evidence_hash = fact_evidence_hash("a", "p", "x", "s", "t");
         assert!(verify_fact_hashes(&[good]).is_empty());
+    }
+
+    #[test]
+    fn digest_is_order_independent_and_tamper_sensitive() {
+        let p1 = temp_db("digest1");
+        let p2 = temp_db("digest2");
+        let f1 = Fact::new("a", "p", "x", "s1", "2026-01-01");
+        let f2 = Fact::new("b", "p", "y", "s2", "2026-01-02");
+        let f3 = Fact::new("c", "q", "z", "s3", "2026-01-03");
+        {
+            let kg = Kg::open(&p1).unwrap();
+            kg.add_fact(&f1).unwrap();
+            kg.add_fact(&f2).unwrap();
+            kg.add_fact(&f3).unwrap();
+        }
+        {
+            let kg = Kg::open(&p2).unwrap();
+            kg.add_fact(&f3).unwrap();
+            kg.add_fact(&f1).unwrap();
+            kg.add_fact(&f2).unwrap();
+        }
+        let kg1 = Kg::open(&p1).unwrap();
+        let kg2 = Kg::open(&p2).unwrap();
+        let (d1, n1) = kg1.digest().unwrap();
+        let (d2, n2) = kg2.digest().unwrap();
+        assert_eq!((n1, n2), (3, 3));
+        assert_eq!(d1, d2);
+        assert_eq!(d1.len(), 64);
+        drop(kg2);
+        drop(kg1);
+        {
+            let kg = Kg::open(&p2).unwrap();
+            kg.exec("UPDATE facts SET evidence_hash = '0' WHERE subject = 'a';").unwrap();
+            let (d3, _) = kg.digest().unwrap();
+            assert_ne!(d3, d1);
+        }
+        let empty = temp_db("digest_empty");
+        let kg = Kg::open(&empty).unwrap();
+        let (de, ne) = kg.digest().unwrap();
+        assert_eq!(ne, 0);
+        assert_eq!(de, sha256_hex(b""));
+        drop(kg);
+        for p in [&p1, &p2, &empty] {
+            let _ = std::fs::remove_file(p);
+        }
     }
 
     #[test]

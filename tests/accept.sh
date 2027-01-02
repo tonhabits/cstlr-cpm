@@ -683,6 +683,52 @@ check_contains "benchmark realdata4 ringkasan" "REALDATA4_RINGKASAN: 12 lulus, 0
 check_contains "benchmark realdata4 ok" "REALDATA4_OK facts=50" "$OUT4"
 check_contains "benchmark realdata4 kg verify roundtrip" "BENCH_REALDATA4 kg_verify_roundtrip OK" "$OUT4"
 
+# --- Sprint 8: kg digest (sidik KG deterministik, urutan-independen, --expect) ---
+"$BIN" kg init "$TMP/dig_empty.sqlite" >/dev/null
+OUT=$("$BIN" kg digest "$TMP/dig_empty.sqlite")
+check_contains "digest kosong sha256" "KG_DIGEST sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 facts=0" "$OUT"
+"$BIN" kg init "$TMP/dig_a.sqlite" >/dev/null
+"$BIN" kg add "$TMP/dig_a.sqlite" harga_beras naik 10 --source s --time t >/dev/null
+"$BIN" kg add "$TMP/dig_a.sqlite" harga_beras turun 5 --source s --time t >/dev/null
+OUTA=$("$BIN" kg digest "$TMP/dig_a.sqlite")
+check_contains "digest dua fakta" "KG_DIGEST sha256=0eaac0034797c3c063f8df2d85c1897421986adf38bc91a4fe322ac2390f9734 facts=2" "$OUTA"
+"$BIN" kg init "$TMP/dig_b.sqlite" >/dev/null
+"$BIN" kg add "$TMP/dig_b.sqlite" harga_beras turun 5 --source s --time t >/dev/null
+"$BIN" kg add "$TMP/dig_b.sqlite" harga_beras naik 10 --source s --time t >/dev/null
+OUTB=$("$BIN" kg digest "$TMP/dig_b.sqlite")
+check_eq "digest urutan independen" "$OUTA" "$OUTB"
+OUT=$("$BIN" kg digest "$TMP/dig_a.sqlite" --expect 0eaac0034797c3c063f8df2d85c1897421986adf38bc91a4fe322ac2390f9734)
+check_contains "digest expect cocok" "KG_DIGEST_COCOK" "$OUT"
+set +e
+OUT=$("$BIN" kg digest "$TMP/dig_a.sqlite" --expect 0000000000000000000000000000000000000000000000000000000000000000 2>&1)
+RCD=$?
+set -e
+check_exit "digest expect beda exit 1" "1" "$RCD"
+cp "$TMP/dig_a.sqlite" "$TMP/dig_tamper.sqlite"
+python3 - "$TMP/dig_tamper.sqlite" <<'PY'
+import sqlite3, sys
+conn = sqlite3.connect(sys.argv[1])
+conn.execute("UPDATE facts SET evidence_hash='0' WHERE object='10'")
+conn.commit()
+conn.close()
+PY
+OUTT=$("$BIN" kg digest "$TMP/dig_tamper.sqlite")
+if [ "$OUTT" = "$OUTA" ]; then bad "digest tamper mengubah sidik"; else ok "digest tamper mengubah sidik"; fi
+"$BIN" kg init "$TMP/dig_f.sqlite" >/dev/null
+while IFS='|' read -r c y v; do
+  [[ -z "${c// }" || "$c" == \#* ]] && continue
+  c="$(printf '%s' "$c" | sed 's/^ *//; s/ *$//')"; y="$(printf '%s' "$y" | sed 's/^ *//; s/ *$//')"; v="$(printf '%s' "$v" | sed 's/^ *//; s/ *$//')"
+  "$BIN" kg add "$TMP/dig_f.sqlite" "$c" crude_birth_rate_1dp "$y:$v" --source worldbank-SP.DYN.CBRT.IN --time 2026-12-16 >/dev/null
+done < fixtures/worldbank_crude_birth_rate_2019_2023_1dp.txt
+OUTF=$("$BIN" kg digest "$TMP/dig_f.sqlite")
+check_contains "digest fixture 50 fakta" "KG_DIGEST sha256=0b0506390216ad999b20776ab64e1db505944063b766d050a66acec2e7cb17a8 facts=50" "$OUTF"
+set +e
+OUTD="$(bash scripts/benchmark_digest.sh "$BIN" 2>&1)"
+RCD2=$?
+set -e
+check_exit "benchmark digest exit 0" "0" "$RCD2"
+check_contains "benchmark digest ringkasan" "DIGEST_RINGKASAN: 11 lulus, 0 gagal" "$OUTD"
+
 # --- Q13: cstlr-manager (version manager/launcher) + ikon + .desktop ---
 SRC="$TMP/vm_src"; mkdir -p "$SRC"
 for ver in 0.7.0 0.7.1; do

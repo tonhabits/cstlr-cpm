@@ -156,6 +156,7 @@ Kode keluar: 0 sukses, 1 galat runtime/verifikasi, 2 galat pemakaian. Galat runt
 - Sprint 6 (selesai, v0.7.0): benchmark data nyata kedua World Bank `IT.NET.USER.ZS` (`scripts/benchmark_realdata_internet.sh` + `fixtures/worldbank_internet_users_2019_2023_2dp.txt`, 12 assertion) di `scripts/verify.sh` + acceptance test; `kg verify` pada hasil round-trip JSONL ditambahkan ke kedua benchmark realdata.
 - Sprint 7 (realdata #3, main): benchmark data nyata ketiga World Bank `AG.LND.AGRI.ZS` (`scripts/benchmark_realdata_agriland.sh` + `fixtures/worldbank_agri_land_2019_2023_2dp.txt`, 12 assertion) di `scripts/verify.sh` + acceptance test.
 - Sprint 8 (realdata #4, main): benchmark data nyata keempat World Bank `SP.DYN.CBRT.IN` (`scripts/benchmark_realdata_birthrate.sh` + `fixtures/worldbank_crude_birth_rate_2019_2023_1dp.txt`, 12 assertion) di `scripts/verify.sh` + acceptance test (276 cek).
+- Sprint 8 (`kg digest`, main): sidik SHA-256 KG deterministik (`cstlr kg digest <db> [--expect <sha256>]`) + `scripts/benchmark_digest.sh` (11 assertion) di `scripts/verify.sh` + acceptance test (285 cek).
 - Sprint 5 (selesai, v0.6.0): benchmark data nyata World Bank `IT.NET.BBND.P2` (`scripts/benchmark_realdata.sh` + `fixtures/worldbank_broadband_2019_2023_2dp.txt`) + verifikasi integritas KG (`kg verify`), 73 unit test + 229 cek acceptance + benchmark 12 tugas/16 assertion + real-data 12 assertion, rilis biner Linux/Windows.
 
 ## 8. Datalog (`cstlr-datalog`)
@@ -285,3 +286,14 @@ Benchmark data nyata ketiga memakai indikator World Bank **AG.LND.AGRI.ZS** (*Ag
 ## 22. Benchmark data nyata #4 (`scripts/benchmark_realdata_birthrate.sh`)
 
 Benchmark data nyata keempat memakai indikator World Bank **SP.DYN.CBRT.IN** (*Birth rate, crude (per 1,000 people)*, 2019–2023, 1 desimal, `lastupdated 2026-12-16`, 50/50 nilai terisi): `fixtures/worldbank_crude_birth_rate_2019_2023_1dp.txt` (10 negara × 5 tahun = 50 baris, FAKTA — salinan identik dataset red-bean-1). Skrip meng-ingest 50 fakta `negara | crude_birth_rate_1dp | tahun:nilai | worldbank-SP.DYN.CBRT.IN | 2026-12-16` lalu 12 assertion: `KG_COUNT n=50`; query Indonesia 5 baris + `2023:15.9`; Nigeria `2019:34.7`; United Kingdom 5 baris; `JSONL_EXPORT facts=50`; ekspor deterministik (`cmp`); sha256 ekspor `2637661a…0c4f`; `JSONL_IMPORT facts=50 added=50 existed=0`; impor ulang `added=0 existed=50`; `kg verify` round-trip `KG_VERIFY_OK facts=50`. Keluaran `BENCH_REALDATA4 <nama> OK`, `REALDATA4_RINGKASAN: 12 lulus, 0 gagal`, `REALDATA4_OK facts=50`; dijalankan `scripts/verify.sh` dan `tests/accept.sh`. Detail: [BENCHMARK_REALDATA4_V1.md](BENCHMARK_REALDATA4_V1.md).
+
+## 23. `kg digest` — sidik KG deterministik (`crates/cstlr-core/src/kg.rs`, `crates/cstlr/src/main.rs`)
+
+`cstlr kg digest <db.sqlite> [--expect <sha256>]` menghitung SHA-256 atas baris kanonik fakta
+(`Fact::canonical_line()`, termasuk `evidence_hash`) yang diurutkan leksikografis lalu digabung
+dengan newline. Karena diurutkan, sidik tidak bergantung urutan penyisipan; perubahan field atau
+`evidence_hash` mengubah sidik. Keluaran: `KG_DIGEST sha256=<hex> facts=N`; dengan `--expect`,
+`KG_DIGEST_COCOK` (exit 0) atau `KG_DIGEST_BEDA expected=<hex>` (exit 1). KG kosong menghasilkan
+`sha256("") = e3b0c442…` dengan `facts=0`. Diuji unit test Rust (urutan-independen, tamper, kosong),
+`scripts/benchmark_digest.sh` (11 assertion termasuk fixture 50 fakta `SP.DYN.CBRT.IN` dengan sidik
+`0b050639…17a8`), `tests/accept.sh` (9 cek baru), dan `scripts/verify.sh`.
