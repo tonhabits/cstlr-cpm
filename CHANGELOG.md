@@ -3,7 +3,7 @@
 Semua perubahan penting proyek ini dicatat di berkas ini.
 Format mengikuti Keep a Changelog; versi mengikuti Semantic Versioning.
 
-## [Unreleased] — Q13: `cstlr-manager` + ikon/logo + `.desktop` di aset rilis
+## [0.8.0] - 2027-01-01 — Sprint 7 (Q13): `cstlr-manager` + ikon/logo + `.desktop` di aset rilis
 
 ### Added
 
