@@ -19,6 +19,10 @@ Sprint 7 menutup Q13 (arahan owner 1 Jan 2027 15:38 UTC): CSTLR-CPM kini punya *
 - `bash scripts/verify.sh`: VERIFIKASI LULUS (CSTLR-CPM v0.8.0; build release `--locked`, 73 unit test workspace, 260 acceptance lulus / 0 gagal, benchmark `BENCH_OK tasks=12`, realdata `REALDATA_OK facts=50` 12/12, realdata2 `REALDATA2_OK facts=50` 12/12, `DETERMINISME_OK`, `LTC_GATE_CLI_OK`).
 - `python3 scripts/ltc_gate.py`: OK (profil red-bean, freepi dilarang).
 - CI GitHub Actions: `verify` success, `ltc-acceptance` success.
+- GitHub Release `v0.8.0` (tag di main `db5632a`): `release-binaries` run 53220686739 **success** → 4 aset: `cstlr-v0.8.0-linux-x86_64.tar.gz` (1.212.621 B) + `.sha256`, `cstlr-v0.8.0-windows-x86_64.zip` (1.746.352 B) + `.sha256`.
+- Unduh ke direktori bersih + `sha256sum -c` kedua sidecar: **OK**. Arsip Linux memuat `cstlr` 1.042.064 B, `cstlr-manager` 8.158 B executable, `share/applications/cstlr.desktop`, `share/icons/cstlr.{png,ico}`, `docs/{QUALITY.md,INSIGHTS.md,VERSION_MANAGER.md,assets/*}`, `fixtures/`; arsip Windows memuat `cstlr.exe` 895.488 B PE32+ x86-64 + `sqlite3.dll` 1.149.440 B + `cstlr-manager` + docs/share/fixtures yang sama.
+- Smoke dari biner arsip Linux: `version` → `cstlr 0.8.0`; `benchmark_cstlr.sh <biner arsip>` → `BENCH_RINGKASAN: 16 lulus, 0 gagal` + `BENCH_OK tasks=12`; `benchmark_realdata.sh <biner arsip>` → `REALDATA_RINGKASAN: 12 lulus, 0 gagal` + `REALDATA_OK facts=50`; `benchmark_realdata_internet.sh <biner arsip>` → `REALDATA2_RINGKASAN: 12 lulus, 0 gagal` + `REALDATA2_OK facts=50`; `tlr kg-load` + `kg verify` → `KG_VERIFY_OK facts=45`.
+- Smoke `cstlr-manager` dari arsip: `cstlr-manager install 0.8.0` (unduh GitHub Release v0.8.0 + verifikasi SHA256) → `terpasang v0.8.0 (sha256 7446bc1a4ccb07cc32e1b4740599b404d6c219e320c89468b56d0ecfcdf0e4b1)`; `run -- version` → `cstlr 0.8.0`; `doctor` → `doctor=OK`.
 
 ## Catatan
 
