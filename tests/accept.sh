@@ -653,6 +653,21 @@ check_exit "benchmark realdata1 exit 0" "0" "$RC1"
 check_contains "benchmark realdata1 ringkasan" "REALDATA_RINGKASAN: 12 lulus, 0 gagal" "$OUT1"
 check_contains "benchmark realdata1 kg verify roundtrip" "BENCH_REALDATA kg_verify_roundtrip OK" "$OUT1"
 
+# --- Sprint 7: benchmark realdata #3 (World Bank AG.LND.AGRI.ZS) ---
+rows3=$(grep -vc '^#' fixtures/worldbank_agri_land_2019_2023_2dp.txt || true)
+check_contains "realdata3 fixture 50 baris" "50" "$rows3"
+check_contains "realdata3 header indikator" "AG.LND.AGRI.ZS" "$(head -1 fixtures/worldbank_agri_land_2019_2023_2dp.txt)"
+check_contains "realdata3 indonesia 2023" "Indonesia | 2023 | 28.91" "$(cat fixtures/worldbank_agri_land_2019_2023_2dp.txt)"
+check_contains "realdata3 nigeria 2019" "Nigeria | 2019 | 75.11" "$(cat fixtures/worldbank_agri_land_2019_2023_2dp.txt)"
+set +e
+OUT3="$(bash scripts/benchmark_realdata_agriland.sh "$BIN" 2>&1)"
+RC3=$?
+set -e
+check_exit "benchmark realdata3 exit 0" "0" "$RC3"
+check_contains "benchmark realdata3 ringkasan" "REALDATA3_RINGKASAN: 12 lulus, 0 gagal" "$OUT3"
+check_contains "benchmark realdata3 ok" "REALDATA3_OK facts=50" "$OUT3"
+check_contains "benchmark realdata3 kg verify roundtrip" "BENCH_REALDATA3 kg_verify_roundtrip OK" "$OUT3"
+
 # --- Q13: cstlr-manager (version manager/launcher) + ikon + .desktop ---
 SRC="$TMP/vm_src"; mkdir -p "$SRC"
 for ver in 0.7.0 0.7.1; do

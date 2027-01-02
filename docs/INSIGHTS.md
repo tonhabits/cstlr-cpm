@@ -25,7 +25,25 @@ tidak ada.
    JSONL (`KG_VERIFY_OK facts=50`) di kedua benchmark realdata. Sisa: rilis v0.7.0; versi
    manager/launcher + ikon (arahan owner 15:38 UTC) sebagai item sekunder.
 
+## Sumber yang diamati (siklus 2, 2027-01-02)
+
+| Sumber | Apa yang diamati (FAKTA) | Implikasi untuk CSTLR-CPM |
+| --- | --- | --- |
+| World Bank API `https://api.worldbank.org/v2/indicator/AG.LND.AGRI.ZS?format=json` (HTTP 200) | Indikator `AG.LND.AGRI.ZS` = "Agricultural land (% of land area)", sumber "World Development Indicators", catatan: "Agricultural land refers to the share of land area that is arable, under permanent crops, and under permanent pastures."; organisasi "FAO electronic files and web site, Food and Agriculture Organization of the United Nations (FAO)"; topik Agriculture & Rural Development / Climate Change / Environment. | Fixture `fixtures/worldbank_agri_land_2019_2023_2dp.txt` (50 baris, 2 desimal, `lastupdated 2026-12-16`) adalah data nyata dengan definisi resmi FAO; benchmark realdata #3 `REALDATA3_OK facts=50` bisa diaudit terhadap definisi tersebut. |
+| World Bank API data `https://api.worldbank.org/v2/country/IDN;USA;IND;CHN;JPN;BRA;NGA;DEU;GBR;FRA/indicator/AG.LND.AGRI.ZS?date=2019:2023&format=json` (HTTP 200) | `lastupdated 2026-12-16`, 50/50 nilai terisi, rentang 12,64 (Japan 2023) – 77,08 (Nigeria 2023); Indonesia 28,75 (2019) → 28,91 (2023); Nigeria 75,11 (2019) → 77,08 (2023). | Direalisasikan sebagai benchmark realdata #3 `scripts/benchmark_realdata_agriland.sh` + 8 cek acceptance baru (`REALDATA3_RINGKASAN: 12 lulus, 0 gagal`, `REALDATA3_OK facts=50`, `kg verify` round-trip `KG_VERIFY_OK facts=50`) — tiga indikator dengan distribusi dan sumber berbeda kini diuji dengan jalur yang sama. |
+| World Bank Data page `https://data.worldbank.org/indicator/AG.LND.AGRI.ZS` (HTTP 200) | Halaman resmi: sumber "FAO electronic files and web site, Food and Agriculture Organization of the United Nations ( FAO )", lisensi "CC BY-4.0", rentang data "1961 - 2024"; nilai terbaru 2024 antara lain Indonesia 28.93, Japan 12.57, Brazil 28.37. | Lisensi CC BY-4.0 dan rentang panjang (1961–2024) membenarkan pemakaian data sebagai fixture FAKTA dengan atribusi; nilai 2024 tidak dipakai agar jendela 2019–2023 konsisten dengan red-bean-1. |
+
+## Keputusan fitur berdasarkan riset (siklus 2)
+
+4. **Sprint 7 (terwujud, main)**: benchmark realdata #3 `AG.LND.AGRI.ZS` 50 fakta / 12 assertion
+   (`REALDATA3_OK facts=50`, `REALDATA3_RINGKASAN: 12 lulus, 0 gagal`, `kg verify` round-trip
+   `KG_VERIFY_OK facts=50`) + fixture `fixtures/worldbank_agri_land_2019_2023_2dp.txt` (salinan
+   identik dataset red-bean-1) + `docs/BENCHMARK_REALDATA3_V1.md` + `scripts/verify.sh` +
+   8 cek acceptance baru. Bukti: `docs/BENCHMARK_REALDATA3_V1.md`, ARCHITECTURE §21, QUALITY Q10.
+
 ## Siklus berikutnya
 
-- Tambah sumber nyata baru (mis. dokumentasi HTTP/1.1 RFC 9110 untuk kepatuhan endpoint,
-  halaman indikator World Bank kedua) sebelum memutuskan fitur berikutnya; catat di tabel atas.
+- Tambah sumber nyata baru (mis. dokumentasi HTTP/1.1 RFC 9110 untuk kepatuhan endpoint, atau
+  indikator World Bank keempat) sebelum memutuskan fitur berikutnya; catat di tabel atas.
+- Kandidat material berikutnya: rilis v0.9.0 yang mengumpulkan realdata #3 + item pengalaman inti
+  berikutnya (hindari churn rilis; kumpulkan beberapa increment per rilis).
