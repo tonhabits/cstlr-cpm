@@ -17,7 +17,7 @@ screenshot/GIF). Status: `[x]` selesai + bukti, `[ ]` belum.
 | Q7 | CSP domain-hingga: branch-and-bound + minimal unsat core | [x] | `cstlr cs solve`; `fixtures/csp_*.csp`; benchmark deterministik 12 tugas/16 assertion (`BENCH_OK tasks=12`) |
 | Q8 | CFG ber-seed + pohon turunan + grounding KG + sintesis AV prosedural (frame PGM, audio) | [x] | `cfg derive`, `cfg derive-grounded`, `av synth`, `av frame`; `AV_FRAME` sha256 deterministik; unit test |
 | Q9 | HTTP lokal std-only (`/health`, `/kg/count`, `/kg/query`, `/tlr/analyze`) | [x] | `cstlr serve`; smoke arsip v0.6.0 (`SERVE_LISTEN`, `/health` 200, `/tlr/analyze`, `SERVE_DONE requests=3`) |
-| Q10 | Real-world test berdata nyata + benchmark yang bisa dijalankan ulang | [x] | `scripts/benchmark_realdata.sh` (World Bank `IT.NET.BBND.P2`, 50 fakta, `REALDATA_OK facts=50`, 12/12) + `scripts/benchmark_realdata_internet.sh` (World Bank `IT.NET.USER.ZS`, 50 fakta, `REALDATA2_OK facts=50`, 12/12) + `scripts/benchmark_realdata_agriland.sh` (World Bank `AG.LND.AGRI.ZS`, 50 fakta, `REALDATA3_OK facts=50`, 12/12); `docs/BENCHMARK_REALDATA_V1.md`, `BENCHMARK_REALDATA2_V1.md`, `BENCHMARK_REALDATA3_V1.md` |
+| Q10 | Real-world test berdata nyata + benchmark yang bisa dijalankan ulang | [x] | `scripts/benchmark_realdata.sh` (World Bank `IT.NET.BBND.P2`, 50 fakta, `REALDATA_OK facts=50`, 12/12) + `scripts/benchmark_realdata_internet.sh` (World Bank `IT.NET.USER.ZS`, 50 fakta, `REALDATA2_OK facts=50`, 12/12) + `scripts/benchmark_realdata_agriland.sh` (World Bank `AG.LND.AGRI.ZS`, 50 fakta, `REALDATA3_OK facts=50`, 12/12) + `scripts/benchmark_realdata_birthrate.sh` (World Bank `SP.DYN.CBRT.IN`, 50 fakta, `REALDATA4_OK facts=50`, 12/12); `docs/BENCHMARK_REALDATA_V1.md`, `BENCHMARK_REALDATA2_V1.md`, `BENCHMARK_REALDATA3_V1.md`, `BENCHMARK_REALDATA4_V1.md` |
 | Q11 | Dapat dipahami sekali lihat: screenshot CLI/HTTP, animasi prosedural, klip audiovisual | [x] | `docs/assets/{screenshot-cli.png,screenshot-kg-serve.png,demo.gif,demo.webm}` + `scripts/make_visual_assets.sh`; README **Demo visual** |
 | Q12 | Riset domain nyata tercatat dan memandu fitur | [x] | `docs/INSIGHTS.md` (sumber nyata: World Bank API, SQLite PRAGMA, W3C PROV-O) |
 | Q13 | Version manager/launcher + ikon aplikasi (.png/.ico) di README & aset rilis | [x] | `scripts/cstlr-manager.sh` (install/use/switch/reinstall/remove/run/doctor, SHA256 + data aman) + `docs/VERSION_MANAGER.md`; `docs/assets/logo.{png,ico}` via `scripts/make_logo.py`; `packaging/cstlr.desktop`; workflow menyalin `cstlr-manager`, desktop, `share/icons/cstlr.{png,ico}`; acceptance test |
@@ -28,7 +28,7 @@ screenshot/GIF). Status: `[x]` selesai + bukti, `[ ]` belum.
   lintas-run dan lintas-biner (arsip rilis Linux/Windows).
 - **Provenans**: setiap fakta KG menyimpan `evidence_hash` yang dihitung ulang saat `kg verify`
   (selaras semangat PROV-O: asal-usul data dapat dilacak dan dipertukarkan).
-- **Kejujuran batas**: fixture data nyata disalin apa adanya dari API World Bank (2 desimal,
+- **Kejujuran batas**: fixture data nyata disalin apa adanya dari API World Bank (1–2 desimal,
   `lastupdated` dicatat), bukan angka sintetis; label FAKTA vs SIMULASI dibedakan di docs.
 - **Std-only & tanpa jaringan pada jalur komputasi**: tidak ada jam dinding, RNG, atau panggilan
   jaringan di jalur keputusan; HTTP server hanya loopback.
@@ -37,4 +37,5 @@ screenshot/GIF). Status: `[x]` selesai + bukti, `[ ]` belum.
 
 1. ~~Rilis v0.8.0 yang menyertakan `cstlr-manager`, ikon, `.desktop`, dan `docs/QUALITY.md`/`docs/INSIGHTS.md` di arsip rilis.~~ (selesai v0.8.0)
 2. ~~Indikator World Bank ketiga (`AG.LND.AGRI.ZS` lahan pertanian 2 desimal) sebagai benchmark realdata #3.~~ (selesai: `scripts/benchmark_realdata_agriland.sh`, `REALDATA3_OK facts=50`, 12/12, T/A cek acceptance baru)
-3. Siklus INSIGHTS berikutnya — riset pemakaian nyata (dokumentasi HTTP/CLI, praktik determinisme) + item material pengalaman inti berikutnya.
+3. ~~Indikator World Bank keempat (`SP.DYN.CBRT.IN` tingkat kelahiran kasar 1 desimal) sebagai benchmark realdata #4.~~ (selesai: `scripts/benchmark_realdata_birthrate.sh`, `REALDATA4_OK facts=50`, 12/12, 8 cek acceptance baru total 276)
+4. Siklus INSIGHTS berikutnya — riset pemakaian nyata + item material pengalaman inti berikutnya; kumpulkan 2–3 item untuk rilis v0.9.0.

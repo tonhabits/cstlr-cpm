@@ -41,9 +41,27 @@ tidak ada.
    identik dataset red-bean-1) + `docs/BENCHMARK_REALDATA3_V1.md` + `scripts/verify.sh` +
    8 cek acceptance baru. Bukti: `docs/BENCHMARK_REALDATA3_V1.md`, ARCHITECTURE §21, QUALITY Q10.
 
+## Sumber yang diamati (siklus 3, 2027-01-02)
+
+| Sumber | Apa yang diamati (FAKTA) | Implikasi untuk CSTLR-CPM |
+| --- | --- | --- |
+| World Bank API `https://api.worldbank.org/v2/indicator/SP.DYN.CBRT.IN?format=json` (HTTP 200) | Indikator `SP.DYN.CBRT.IN` = "Birth rate, crude (per 1,000 people)", sumber "World Development Indicators", catatan: "Crude birth rate indicates the number of live births occurring during the year, per 1,000 population estimated at midyear. Subtracting the crude death rate from the crude birth rate provides the rate of natural increase, which is equal to the rate of population change in the absence of migration."; organisasi sumber "World Population Prospects, United Nations (UN), publisher: UN Population Division; Statistical databases and publications from national statistical offices, National Statistical Offices (NSOs); Demographic Statistics, Eurostat (ESTAT); Population and Vital Statistics Report (various years), United Nations (UN), publisher: UN Statistical Division". | Fixture `fixtures/worldbank_crude_birth_rate_2019_2023_1dp.txt` (50 baris, 1 desimal, `lastupdated 2026-12-16`) adalah data nyata dengan definisi resmi UN Population Division; benchmark realdata #4 `REALDATA4_OK facts=50` bisa diaudit terhadap definisi tersebut. |
+| World Bank API data `https://api.worldbank.org/v2/country/IDN;USA;IND;CHN;JPN;BRA;NGA;DEU;GBR;FRA/indicator/SP.DYN.CBRT.IN?date=2019:2023&format=json` (HTTP 200) | `lastupdated 2026-12-16`, 50/50 nilai terisi, rentang 6,0 (Japan 2023) – 34,685 (Nigeria 2019); setelah pembulatan 1 desimal (ROUND_HALF_UP): 6,0–34,7; Indonesia 16,909 (2019) → 15,941 (2023); India 17,368 → 16,146; Nigeria 34,685 → 32,954; Japan 7,0 → 6,0. | Direalisasikan sebagai benchmark realdata #4 `scripts/benchmark_realdata_birthrate.sh` + 8 cek acceptance baru (`REALDATA4_RINGKASAN: 12 lulus, 0 gagal`, `REALDATA4_OK facts=50`, `kg verify` round-trip `KG_VERIFY_OK facts=50`) — empat indikator dengan distribusi dan sumber berbeda kini diuji dengan jalur yang sama. |
+| World Bank Data page `https://data.worldbank.org/indicator/SP.DYN.CBRT.IN` (HTTP 200) | Halaman resmi: sumber "World Population Prospects, United Nations (UN), publisher: UN Population Division; Statistical databases and publications from national statistical offices, National Statistical Offices (NSOs); Demographic Statistics, Eurostat (ESTAT); Population and Vital Statistics Report (various years), United Nations (UN), publisher: UN Statistical Division"; lisensi "CC BY-4.0"; rentang data "1960 - 2024". | Lisensi CC BY-4.0 dan rentang panjang (1960–2024) membenarkan pemakaian data sebagai fixture FAKTA dengan atribusi; jendela 2019–2023 dipilih agar konsisten dengan red-bean-1. |
+| UN DESA World Population Prospects 2024 `https://population.un.org/wpp/` (HTTP 200) | "The 2024 Revision of World Population Prospects is the twenty-eighth edition of official United Nations population estimates and projections ... presents population estimates from 1950 to the present for 237 countries or areas ... considers the results of 1,910 national population censuses conducted between 1950 and 2023 ... and from 3,189 nationally representative sample surveys ... presents population projections to the year 2100". | Sumber dasar indikator kelahiran kasar adalah estimasi/proyeksi resmi UN; fixture memakai nilai observasi 2019–2023 apa adanya (FAKTA), bukan proyeksi. |
+
+## Keputusan fitur berdasarkan riset (siklus 3)
+
+5. **Sprint 8 (terwujud, main)**: benchmark realdata #4 `SP.DYN.CBRT.IN` 50 fakta / 12 assertion
+   (`REALDATA4_OK facts=50`, `REALDATA4_RINGKASAN: 12 lulus, 0 gagal`, `kg verify` round-trip
+   `KG_VERIFY_OK facts=50`) + fixture `fixtures/worldbank_crude_birth_rate_2019_2023_1dp.txt`
+   (salinan identik dataset red-bean-1) + `docs/BENCHMARK_REALDATA4_V1.md` + `scripts/verify.sh` +
+   8 cek acceptance baru (total 276). Bukti: `docs/BENCHMARK_REALDATA4_V1.md`, ARCHITECTURE §22,
+   QUALITY Q10.
+
 ## Siklus berikutnya
 
 - Tambah sumber nyata baru (mis. dokumentasi HTTP/1.1 RFC 9110 untuk kepatuhan endpoint, atau
-  indikator World Bank keempat) sebelum memutuskan fitur berikutnya; catat di tabel atas.
-- Kandidat material berikutnya: rilis v0.9.0 yang mengumpulkan realdata #3 + item pengalaman inti
-  berikutnya (hindari churn rilis; kumpulkan beberapa increment per rilis).
+  indikator World Bank kelima) sebelum memutuskan fitur berikutnya; catat di tabel atas.
+- Kandidat material berikutnya: rilis v0.9.0 yang mengumpulkan realdata #3 + realdata #4 + item
+  pengalaman inti berikutnya (hindari churn rilis; kumpulkan beberapa increment per rilis).

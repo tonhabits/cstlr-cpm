@@ -60,12 +60,13 @@ crates/cstlr-cs     CSP domain-hingga: branch-and-bound + minimal unsat core (de
 crates/cstlr-cpm    CFG engine deterministik ber-seed + pohon turunan (bukti) + provenance KG + sintesis AV prosedural
 crates/cstlr        CLI tunggal `cstlr`
 fixtures/           fixture deterministik (fakta, grounding, TLR, Datalog, JSONL rb1/rb3, CSP, CFG, data nyata World Bank)
-tests/accept.sh     acceptance test CLI (268 cek)
+tests/accept.sh     acceptance test CLI (276 cek)
 scripts/verify.sh   build + unit test + acceptance + benchmark + determinisme
 scripts/benchmark_cstlr.sh benchmark deterministik 12 tugas (lihat docs/BENCHMARK_V1.md)
 scripts/benchmark_realdata.sh benchmark data nyata World Bank IT.NET.BBND.P2 (lihat docs/BENCHMARK_REALDATA_V1.md)
 scripts/benchmark_realdata_internet.sh benchmark data nyata #2 World Bank IT.NET.USER.ZS (lihat docs/BENCHMARK_REALDATA2_V1.md)
 scripts/benchmark_realdata_agriland.sh benchmark data nyata #3 World Bank AG.LND.AGRI.ZS (lihat docs/BENCHMARK_REALDATA3_V1.md)
+scripts/benchmark_realdata_birthrate.sh benchmark data nyata #4 World Bank SP.DYN.CBRT.IN (lihat docs/BENCHMARK_REALDATA4_V1.md)
 scripts/ltc_gate.py pre-commit gate LTC (profile red-bean)
 scripts/cstlr-manager.sh version manager & launcher (install/use/reinstall, data aman)
 scripts/make_logo.py  ikon projek docs/assets/logo.{png,ico} (PIL)

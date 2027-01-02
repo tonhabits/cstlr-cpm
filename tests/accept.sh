@@ -668,6 +668,21 @@ check_contains "benchmark realdata3 ringkasan" "REALDATA3_RINGKASAN: 12 lulus, 0
 check_contains "benchmark realdata3 ok" "REALDATA3_OK facts=50" "$OUT3"
 check_contains "benchmark realdata3 kg verify roundtrip" "BENCH_REALDATA3 kg_verify_roundtrip OK" "$OUT3"
 
+# --- Sprint 8: benchmark realdata #4 (World Bank SP.DYN.CBRT.IN) ---
+rows4=$(grep -vc '^#' fixtures/worldbank_crude_birth_rate_2019_2023_1dp.txt || true)
+check_contains "realdata4 fixture 50 baris" "50" "$rows4"
+check_contains "realdata4 header indikator" "SP.DYN.CBRT.IN" "$(head -1 fixtures/worldbank_crude_birth_rate_2019_2023_1dp.txt)"
+check_contains "realdata4 indonesia 2023" "Indonesia | 2023 | 15.9" "$(cat fixtures/worldbank_crude_birth_rate_2019_2023_1dp.txt)"
+check_contains "realdata4 nigeria 2019" "Nigeria | 2019 | 34.7" "$(cat fixtures/worldbank_crude_birth_rate_2019_2023_1dp.txt)"
+set +e
+OUT4="$(bash scripts/benchmark_realdata_birthrate.sh "$BIN" 2>&1)"
+RC4=$?
+set -e
+check_exit "benchmark realdata4 exit 0" "0" "$RC4"
+check_contains "benchmark realdata4 ringkasan" "REALDATA4_RINGKASAN: 12 lulus, 0 gagal" "$OUT4"
+check_contains "benchmark realdata4 ok" "REALDATA4_OK facts=50" "$OUT4"
+check_contains "benchmark realdata4 kg verify roundtrip" "BENCH_REALDATA4 kg_verify_roundtrip OK" "$OUT4"
+
 # --- Q13: cstlr-manager (version manager/launcher) + ikon + .desktop ---
 SRC="$TMP/vm_src"; mkdir -p "$SRC"
 for ver in 0.7.0 0.7.1; do
