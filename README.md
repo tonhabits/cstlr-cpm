@@ -176,11 +176,12 @@ Gate memakai LTC service Zona A (`127.0.0.1:8795`, override `LTC_URL`/`LTC_TOKEN
 
 ## Status
 
-- Versi: **0.8.0** (Sprint 7, 1 Jan 2027) — lihat [CHANGELOG.md](CHANGELOG.md) dan [docs/RELEASE_NOTES_v0.8.0.md](docs/RELEASE_NOTES_v0.8.0.md).
+- Versi: **0.9.0** (Sprint 8, 2 Jan 2027) — lihat [CHANGELOG.md](CHANGELOG.md) dan [docs/RELEASE_NOTES_v0.9.0.md](docs/RELEASE_NOTES_v0.9.0.md).
 - Lisensi: Apache-2.0 (lihat [LICENSE](LICENSE)).
 
 ## Rilis
 
+- **v0.9.0 (Sprint 8)** — tiga item material: benchmark data nyata #3 World Bank `AG.LND.AGRI.ZS` (2 desimal, 50 fakta, 12 assertion), benchmark data nyata #4 World Bank `SP.DYN.CBRT.IN` (1 desimal, 50 fakta, 12 assertion), dan `cstlr kg digest <db> [--expect <sha256>]` (sidik SHA-256 KG deterministik urutan-independen, 11 assertion benchmark); total 74 unit test + 285 cek acceptance + 4 benchmark realdata + benchmark digest; docs ARCHITECTURE §21–§23, QUALITY Q10/Q14, INSIGHTS siklus 2–4. Catatan rilis: [docs/RELEASE_NOTES_v0.9.0.md](docs/RELEASE_NOTES_v0.9.0.md).
 - **v0.8.0 (Sprint 7)** — `cstlr-manager` (version manager/launcher: install/use/reinstall/remove, data aman, SHA256) + ikon `docs/assets/logo.{png,ico}` + `packaging/cstlr.desktop` + `docs/QUALITY.md`/`docs/INSIGHTS.md`/`docs/VERSION_MANAGER.md` di arsip rilis; biner Linux/Windows + checksum di GitHub Release: `cstlr-v0.8.0-linux-x86_64.tar.gz` (+ `.sha256`) dan `cstlr-v0.8.0-windows-x86_64.zip` (+ `.sha256`, berisi `cstlr.exe` + `sqlite3.dll` + `fixtures/`). Catatan rilis: [docs/RELEASE_NOTES_v0.8.0.md](docs/RELEASE_NOTES_v0.8.0.md).
 - **v0.7.0 (Sprint 6)** — benchmark data nyata kedua World Bank `IT.NET.USER.ZS` (50 fakta, 12 assertion) + `kg verify` round-trip JSONL di kedua benchmark realdata + `docs/QUALITY.md` + `docs/INSIGHTS.md` + aset visual; biner Linux/Windows + checksum di GitHub Release: `cstlr-v0.7.0-linux-x86_64.tar.gz` (+ `.sha256`) dan `cstlr-v0.7.0-windows-x86_64.zip` (+ `.sha256`, berisi `cstlr.exe` + `sqlite3.dll` + `fixtures/`). Catatan rilis: [docs/RELEASE_NOTES_v0.7.0.md](docs/RELEASE_NOTES_v0.7.0.md).
 - **v0.6.0 (Sprint 5)** — benchmark data nyata World Bank `IT.NET.BBND.P2` (50 fakta, 11 assertion) + verifikasi integritas KG (`kg verify`); biner Linux/Windows + checksum di GitHub Release: `cstlr-v0.6.0-linux-x86_64.tar.gz` (+ `.sha256`) dan `cstlr-v0.6.0-windows-x86_64.zip` (+ `.sha256`, berisi `cstlr.exe` + `sqlite3.dll` + `fixtures/`). Catatan rilis: [docs/RELEASE_NOTES_v0.6.0.md](docs/RELEASE_NOTES_v0.6.0.md).

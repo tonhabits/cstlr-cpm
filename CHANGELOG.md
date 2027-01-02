@@ -3,7 +3,7 @@
 Semua perubahan penting proyek ini dicatat di berkas ini.
 Format mengikuti Keep a Changelog; versi mengikuti Semantic Versioning.
 
-## [Unreleased]
+## [0.9.0] - 2027-01-02 — Sprint 8: realdata #3 + realdata #4 + `kg digest`
 
 ### Added
 
